@@ -5,7 +5,7 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import { superForm } from "sveltekit-superforms";
   import Link from "../../common/link.svelte";
-  import Toast, { addToast } from "#lib/components/toast/Toast.svelte";
+  import { addToast } from "#lib/components/toast/Toast.svelte";
   import { PUBLIC_BASE_URL } from "$app/env/public";
 
   import { z } from "zod";
@@ -52,10 +52,13 @@
   }
 </script>
 
-<Toast />
+<svelte:head>
+  <title>პაროლის აღდგენა · კითხვების არქივი</title>
+</svelte:head>
 
-<div class="flex justify-center items-center flex-col gap-8 p-5 w-full">
-  <form on:submit={handleSubmit} class="w-full md:w-2/4">
+<section class="form-page panel">
+  <h1 class="page-title">პაროლის აღდგენა</h1>
+  <form on:submit={handleSubmit} class="grid w-full gap-4">
     <Form.Field {form} name="email">
       <Form.Control>
         {#snippet children({ props: attrs })}
@@ -64,13 +67,13 @@
         {/snippet}
       </Form.Control>
       <Form.FieldErrors
-        ><p class="p-0 h-5">
+        ><p class="break-words leading-relaxed">
           {errors.hasOwnProperty("email") ? errors["email"] : ""}
         </p></Form.FieldErrors
       >
     </Form.Field>
 
-    <Form.Button class="mt-6 w-20" type="submit" disabled={isSubmitting}>
+    <Form.Button class="mt-2 w-fit" type="submit" disabled={isSubmitting}>
       {#if isSubmitting}
         გაგზავნა...
       {:else}
@@ -78,4 +81,4 @@
       {/if}
     </Form.Button>
   </form>
-</div>
+</section>

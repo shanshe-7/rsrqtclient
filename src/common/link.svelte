@@ -1,15 +1,7 @@
 <script>
   export let href = "/";
-  export let textColor = "text-primary";
-  export let visited = "visited:text-purple-500"; // Default visited color
 </script>
 
-<a
-  class={`${textColor} underline-offset-4 hover:underline ${visited}`}
-  variant="link"
-  {href}
-  data-sveltekit-preload-data="false"
-  data-sveltekit-reset="false"
->
+<a class="site-link" {href}>
   <slot />
 </a>

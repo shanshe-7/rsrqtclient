@@ -11,7 +11,7 @@
 	{...$$restProps}
 >
 	{#snippet child({ props, errors, errorProps })}
-		<div {...props}>
+		<div aria-live="polite" {...props}>
 			<slot {errors} fieldErrorsAttrs={props} errorAttrs={errorProps}>
 				{#each errors as error}
 					<div {...errorProps} class={cn(errorClasses)}>{error}</div>

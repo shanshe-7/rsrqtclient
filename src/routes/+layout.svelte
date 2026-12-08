@@ -1,75 +1,58 @@
 <script>
-  import Link from "./../common/link.svelte";
-  import { getAuthState, authStore } from "#lib/auth/index.js";
+  import BookOpen from "@lucide/svelte/icons/book-open";
+  import LogIn from "@lucide/svelte/icons/log-in";
+  import Upload from "@lucide/svelte/icons/upload";
+  import { page } from "$app/state";
+  import { authStore } from "#lib/auth/index.js";
+  import "@fontsource-variable/noto-sans-georgian";
   import "../app.css";
+  import Toast from "#lib/components/toast/Toast.svelte";
 
-  import { onNavigate } from "$app/navigation";
-
-  onNavigate((navigation) => {
-    if (!document.startViewTransition) return;
-
-    return new Promise((resolve) => {
-      document.startViewTransition(async () => {
-        resolve();
-        await navigation.complete;
-      });
-    });
-  });
+  const { children } = $props();
+  const currentPath = $derived(page.url.pathname);
 </script>
 
-<div class="max-w-5xl mx-auto">
-  <div
-    class="flex justify-between pl-5 pr-5 border-b border-surface-50 pt-4 pb-3 mb-2 text-lg"
-  >
-    <Link visited="" href="/">ტურნირები</Link>
+<svelte:head>
+  <meta name="theme-color" content="#1a1216" />
+</svelte:head>
 
-    <div class="flex align-middle gap-4 text-md">
-      <Link visited="" href="/upload-file">ატვირთვა</Link>
+<a href="#content" class="skip-link">შინაარსზე გადასვლა</a>
+<header class="border-b bg-[var(--ink)]">
+  <div class="site-width flex min-h-[4.75rem] flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3">
+    <a href="/" class="flex min-h-11 items-center gap-3 rounded-md font-bold">
+      <span class="grid size-10 shrink-0 place-items-center rounded-md bg-primary">
+        <BookOpen size={20} aria-hidden="true" />
+      </span>
+      კითხვების არქივი
+    </a>
+    <nav aria-label="მთავარი ნავიგაცია" class="grid w-full grid-cols-3 gap-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2">
+      <a href="/" class="site-button !px-2 hover:bg-muted sm:!px-4" aria-current={currentPath === "/" ? "page" : undefined}>ტურნირები</a>
+      <a href="/upload-file" class="site-button !px-2 hover:bg-muted sm:!px-4" aria-current={currentPath === "/upload-file" ? "page" : undefined}>
+        <Upload size={16} aria-hidden="true" class="hidden sm:block" /> ატვირთვა
+      </a>
       {#if $authStore.isAuthenticated}
-        <button on:click={authStore.logout}>გამოსვლა</button>
+        <button onclick={authStore.logout} class="site-button border !px-2 hover:bg-muted sm:!px-4">გამოსვლა</button>
       {:else}
-        <Link visited="" href="/login">შესვლა</Link>
+        <a href="/login" class="site-button border !px-2 hover:bg-muted sm:!px-4" aria-current={currentPath === "/login" ? "page" : undefined}>
+          <LogIn size={16} aria-hidden="true" class="hidden sm:block" /> შესვლა
+        </a>
       {/if}
-    </div>
+    </nav>
   </div>
+</header>
 
-  <slot />
-</div>
+<main id="content" tabindex="-1" class="site-width pb-16 pt-6 sm:pt-10">
+  {#key currentPath}
+    <div class="page-enter">
+      {@render children()}
+    </div>
+  {/key}
+</main>
+<Toast />
 
 <style>
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-  }
-
-  @keyframes fade-out {
-    to {
-      opacity: 0;
-    }
-  }
-
-  @keyframes slide-from-right {
-    from {
-      transform: translateX(20px);
-    }
-  }
-
-  @keyframes slide-to-left {
-    to {
-      transform: translateX(-20px);
-    }
-  }
-
-  :root::view-transition-old(root) {
-    animation:
-      90ms cubic-bezier(0.4, 0, 1, 1) both fade-out,
-      300ms cubic-bezier(0.4, 0, 0.2, 1) both slide-to-left;
-  }
-
-  :root::view-transition-new(root) {
-    animation:
-      210ms cubic-bezier(0, 0, 0.2, 1) 90ms both fade-in,
-      300ms cubic-bezier(0.4, 0, 0.2, 1) both slide-from-right;
-  }
+  main:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
+  [aria-current="page"] { background: hsl(var(--muted)); text-decoration: underline; text-underline-offset: .3em; }
+  .skip-link { position: fixed; top: 1rem; left: 1rem; z-index: 60; transform: translateY(-200%); background: var(--ink); padding: .75rem 1rem; }
+  .skip-link:focus { transform: none; }
 </style>

@@ -8,7 +8,7 @@
   import { superForm } from "sveltekit-superforms";
 
   import { z } from "zod";
-  import Toast, { addToast } from "#lib/components/toast/Toast.svelte";
+  import { addToast } from "#lib/components/toast/Toast.svelte";
   import { PUBLIC_BASE_URL } from "$app/env/public";
 
   const formSchema = z.object({
@@ -56,9 +56,7 @@
   }
 </script>
 
-<Toast />
-
-<form on:submit={handleSubmit} class="w-full md:w-2/4">
+<form on:submit={handleSubmit} class="grid w-full gap-4">
   <Form.Field {form} name="name">
     <Form.Control>
       {#snippet children({ props: attrs })}
@@ -67,7 +65,7 @@
       {/snippet}
     </Form.Control>
     <Form.FieldErrors
-      ><p class="p-0 h-5">
+      ><p class="break-words leading-relaxed">
         {errors.hasOwnProperty("name") ? errors["name"] : ""}
       </p></Form.FieldErrors
     >
@@ -81,7 +79,7 @@
       {/snippet}
     </Form.Control>
     <Form.FieldErrors
-      ><p class="p-0 h-5">
+      ><p class="break-words leading-relaxed">
         {errors.hasOwnProperty("email") ? errors["email"] : ""}
       </p></Form.FieldErrors
     >
@@ -100,13 +98,13 @@
       {/snippet}
     </Form.Control>
     <Form.FieldErrors
-      ><p class="p-0 h-5">
+      ><p class="break-words leading-relaxed">
         {errors.hasOwnProperty("password") ? errors["password"] : ""}
       </p></Form.FieldErrors
     >
   </Form.Field>
 
-  <Form.Button class="mt-6" type="submit" disabled={isSubmitting}>
+  <Form.Button class="mt-2 w-fit" type="submit" disabled={isSubmitting}>
     {#if isSubmitting}
       რეგისტრაცია...
     {:else}

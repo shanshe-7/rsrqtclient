@@ -1,6 +1,6 @@
 <script>
   export let size = 24;
-  export let color = "blue";
+  export let color = "currentColor";
   export let cursorState = "default";
 </script>
 
@@ -9,7 +9,7 @@
   width={size}
   height={size}
   viewBox="0 0 24 24"
-  aria-label="Delete"
+  aria-hidden="true"
   style={`cursor: ${cursorState}`}
 >
   <!-- Trash can body -->

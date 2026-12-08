@@ -20,19 +20,16 @@
 </script>
 
 <script>
-  import { fade, fly } from "svelte/transition";
 </script>
 
 <!-- Toast container -->
-<div class="toast-container fixed top-4 right-4 z-50 flex flex-col gap-2">
+<div class="toast-container fixed inset-x-4 top-4 z-50 grid gap-2 sm:left-auto sm:w-96">
   {#each $toasts as toast (toast.id)}
     <div
-      in:fly={{ x: 200, duration: 300 }}
-      out:fade
-      class="toast-item p-4 rounded-lg shadow-lg min-w-[300px] {toast.type ===
+      class="panel page-enter border-l-4 p-4 shadow-lg {toast.type ===
       'success'
-        ? 'bg-green-100 border-l-4 border-green-500 text-green-700'
-        : 'bg-red-100 border-l-4 border-red-500 text-red-700'}"
+        ? 'border-l-[var(--link)]'
+        : 'border-l-destructive text-destructive'}"
     >
       <div class="flex justify-between items-center">
         <div class="flex items-center gap-2">
@@ -69,10 +66,11 @@
               />
             </svg>
           {/if}
-          <p class="text-sm font-medium">{toast.message}</p>
+          <p role={toast.type === "success" ? "status" : "alert"} class="break-words text-sm font-medium">{toast.message}</p>
         </div>
         <button
-          class="ml-4 text-sm hover:opacity-75"
+          class="ml-3 min-h-11 min-w-11 rounded-md hover:bg-accent"
+          aria-label="შეტყობინების დახურვა"
           on:click={() => dismissToast(toast.id)}
         >
           ✕

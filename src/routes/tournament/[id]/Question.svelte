@@ -1,158 +1,81 @@
-<script lang="js">
+<script>
+  import ChevronDown from "@lucide/svelte/icons/chevron-down";
+
   export let question;
   export let isHidden = false;
+
   $: localHidden = isHidden;
+  $: answerId = `answer-${question.id}`;
+  $: answerLines = question.answer?.split("\\n") ?? [];
+  $: [firstAnswer = "", ...otherAnswers] = answerLines;
+  $: [answer, ...acceptedAnswers] = firstAnswer.split("ჩათვლა:");
 
-  const toggleAnswer = () => {
-    localHidden = !localHidden;
-  };
-
-  function isLink(linkstr) {
-    if (typeof linkstr !== "string") return false;
-
-    const trimmed = linkstr.trim();
-
-    if (trimmed.startsWith("https://") || trimmed.startsWith("http://"))
-      return true;
-
-    return false;
+  function isLink(value) {
+    return /^https?:\/\//i.test(value.trim());
   }
 </script>
 
-<div class="flex flex-col gap-4 bg-slate-50 p-3 rounded-[8px]">
-  <div class="flex flex-col gap-4">
-    <div>
-      {question?.question_number}.
-
-      {#each question?.body.split("\\n") as line, index (line)}
-        {#if index === 0}
-          <span>{line}</span>
-          {#if question?.files?.length > 0}
-            {#each question?.files as file (file)}
-              <img
-                class="w-full md:w-1/2 mt-2"
-                src={file?.url}
-                alt={"დასარიგებელი მასალა"}
-              />
-            {/each}
-          {/if}
-        {:else}
-          <p class="mt-2">
-            {line}
-          </p>
-        {/if}
-      {/each}
-    </div>
-
-    <div class="flex flex-col gap-2">
-      {#if localHidden}
-        <button
-          class="w-fit flex items-center justify-center gap-1 mt-2 p-2 font-bold hover:bg-slate-200 hover:rounded-[12px]"
-          on:click={toggleAnswer}
-        >
-          პასუხის ჩვენება <svg
-            width="12"
-            height="12"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-          >
-            <path
-              d="M12 15.4l7.7-7.3c.4-.4 1-.4 1.4 0 .4.4.4 1 0 1.4l-8 8c-.4.4-1 .4-1.4 0l-8-8c-.4-.4-.4-1 0-1.4.4-.4 1-.4 1.4 0l6.9 7.3z"
-              fill="currentColor"
-            />
-          </svg>
-        </button>
+<article class="panel grid gap-4 p-5 sm:p-7">
+  <div class="reading-text">
+    <h2 class="mb-3 text-sm font-bold text-[var(--link)]">კითხვა {question.question_number}</h2>
+    {#each question.body?.split("\\n") ?? [] as line, index}
+      <p class:mt-2={index > 0}>{line}</p>
+      {#if index === 0}
+        {#each question.files ?? [] as file}
+          <img class="mt-4 max-h-[32rem] max-w-full rounded-md object-contain" src={file.url} alt="დასარიგებელი მასალა" loading="lazy" />
+        {/each}
       {/if}
-      <div class="flex gap-1 flex-wrap align-middle">
-        {#if !localHidden}
-          <b>პასუხი:</b>
-
-          {#each question?.answer?.split("\\n") as line, index (line)}
-            {#if index === 0}
-              {#if line?.includes("ჩათვლა:")}
-                {#each line?.split("ჩათვლა:") as item, idx (item)}
-                  {#if idx === 0}
-                    {item}
-                    <button class="cursor-pointer" aria-label="პასუხის დამალვა" on:click={toggleAnswer}>
-                      <svg
-                        width="12"
-                        height="12"
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M12 15.4l7.7-7.3c.4-.4 1-.4 1.4 0 .4.4.4 1 0 1.4l-8 8c-.4.4-1 .4-1.4 0l-8-8c-.4-.4-.4-1 0-1.4.4-.4 1-.4 1.4 0l6.9 7.3z"
-                          fill="currentColor"
-                        />
-                      </svg>
-                    </button>
-                  {:else}
-                    <div class="flex w-full gap-1">
-                      <b>ჩათვლა:</b>
-                      <p>{item}</p>
-                    </div>
-                  {/if}
-                {/each}
-              {:else}
-                {line}
-
-                <button class="cursor-pointer" aria-label="პასუხის დამალვა" on:click={toggleAnswer}>
-                  <svg
-                    width="12"
-                    height="12"
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    style="cursor: pointer;"
-                  >
-                    <path
-                      d="M12 15.4l7.7-7.3c.4-.4 1-.4 1.4 0 .4.4.4 1 0 1.4l-8 8c-.4.4-1 .4-1.4 0l-8-8c-.4-.4-.4-1 0-1.4.4-.4 1-.4 1.4 0l6.9 7.3z"
-                      fill="currentColor"
-                    />
-                  </svg>
-                </button>
-              {/if}
-            {:else}
-              <p class="mt-0">
-                {line}
-              </p>
-            {/if}
-          {/each}
-        {/if}
-      </div>
-    </div>
+    {/each}
   </div>
-  {#if !localHidden}
-    <div class="flex flex-col gap-1">
-      {#if question?.comment}
-        <p><b>კომენტარი:</b> {question.comment}</p>
-      {/if}
-      {#if question?.source}
-        <p>
-          <b>წყარო:</b>
-          {#each question.source?.split("\\n") as line, idx (line)}
-            {idx + 1}.
-            {#if isLink(line)}
-              <a
-                class="text-blue-700 underline pr-1"
-                target="_blank"
-                rel="noreferrer nofollow"
-                href={line}>ბმული</a
-              >
-            {:else}
-              {line}
-            {/if}
+
+  <button
+    type="button"
+    class="site-button w-fit border bg-secondary hover:bg-accent"
+    aria-expanded={!localHidden}
+    aria-controls={answerId}
+    on:click={() => (localHidden = !localHidden)}
+  >
+    {localHidden ? "პასუხის ჩვენება" : "პასუხის დამალვა"}
+    <ChevronDown size={16} aria-hidden="true" class={localHidden ? "" : "rotate-180"} />
+  </button>
+
+  <div id={answerId} hidden={localHidden}>
+    {#if !localHidden}
+      <div class="grid gap-4 border-t pt-4">
+        <div class="reading-text">
+          <p><strong>პასუხი:</strong> {answer}</p>
+          {#each acceptedAnswers as accepted}
+            <p><strong>ჩათვლა:</strong> {accepted}</p>
           {/each}
-        </p>
-      {/if}
-      {#if question?.authors?.[0] !== "" && question?.authors?.length}
-        <p>
-          <b>ავტორი:</b>
-          {#each question?.authors as author, index (author)}
-            {author}{#if index < question?.authors.length - 1},
-            {/if}
+          {#each otherAnswers as line}
+            <p>{line}</p>
           {/each}
-        </p>
-      {/if}
-    </div>
-  {/if}
-</div>
+        </div>
+        <div class="grid gap-2 break-words text-sm text-muted-foreground">
+          {#if question.comment}
+            <p><strong>კომენტარი:</strong> {question.comment}</p>
+          {/if}
+          {#if question.source}
+            <div>
+              <p class="font-semibold">წყარო:</p>
+              <ol class="list-decimal ps-5">
+                {#each question.source.split("\\n") as line}
+                  <li>
+                    {#if isLink(line)}
+                      <a class="site-link" href={line.trim()} target="_blank" rel="noreferrer nofollow">{line.trim()}</a>
+                    {:else}
+                      {line}
+                    {/if}
+                  </li>
+                {/each}
+              </ol>
+            </div>
+          {/if}
+          {#if question.authors?.some(Boolean)}
+            <p><strong>ავტორი:</strong> {question.authors.filter(Boolean).join(", ")}</p>
+          {/if}
+        </div>
+      </div>
+    {/if}
+  </div>
+</article>

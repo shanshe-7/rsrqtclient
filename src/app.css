@@ -1,81 +1,116 @@
-@import "tailwindcss/base";
-@import "tailwindcss/components";
-@import "tailwindcss/utilities";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-
-    --destructive: 0 72.2% 50.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --ring: 222.2 84% 4.9%;
-
-    --radius: 0.5rem;
+    color-scheme: dark;
+    --background: 345 40% 13%;
+    --foreground: 0 0% 100%;
+    --muted: 347 25% 19%;
+    --muted-foreground: 350 34% 83%;
+    --popover: 347 28% 15%;
+    --popover-foreground: 0 0% 100%;
+    --card: 351 23% 16%;
+    --card-foreground: 0 0% 100%;
+    --border: 348 23% 36%;
+    --input: 350 28% 63%;
+    --primary: 350 64% 37%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 348 32% 25%;
+    --secondary-foreground: 0 0% 100%;
+    --accent: 346 36% 28%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 352 100% 81%;
+    --destructive-foreground: 350 55% 15%;
+    --ring: 352 100% 89%;
+    --timer-track: #9d6873;
+    --radius: 0.85rem;
+    --ink: #1a1216;
+    --link: #ffc2cb;
   }
 
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+  * { @apply border-border; }
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Noto Sans Georgian Variable', 'Noto Sans Georgian', 'Sylfaen', system-ui, sans-serif;
+    line-height: 1.65;
+  }
+  ::selection { background: #ffc2cb; color: #32101b; }
+  :where(a, button, input):focus-visible {
+    outline: 3px solid hsl(var(--ring));
+    outline-offset: 4px;
+  }
+  :where(button, a) { -webkit-tap-highlight-color: transparent; }
+}
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+@layer components {
+  .site-width { @apply mx-auto w-full max-w-[76rem] px-5 sm:px-8 lg:px-12; }
+  .page-title { @apply text-3xl font-bold leading-tight sm:text-4xl; overflow-wrap: anywhere; }
+  .panel { @apply rounded-lg border bg-card; }
+  .form-page { @apply mx-auto my-10 grid w-full max-w-xl gap-6 p-5 sm:my-16 sm:p-8; }
+  .site-link {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+    overflow-wrap: anywhere;
+  }
+  .site-link:hover { color: white; text-decoration-thickness: 2px; }
+  .site-button {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+  .archive-hero {
+    isolation: isolate;
+    @apply relative overflow-hidden rounded-lg border px-5 py-12 sm:px-10 sm:py-16 lg:px-14 lg:py-20;
+    background: linear-gradient(115deg, #451321, #5a1727 73%, #621829);
+  }
+  .archive-hero::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    inset: 0 0 0 auto;
+    width: min(55%, 31rem);
+    z-index: -1;
+    opacity: .19;
+    background:
+      repeating-radial-gradient(circle at 77% 50%, transparent 0 23px, #dc7e8a 24px 25px, transparent 26px 36px);
+    mask-image: linear-gradient(90deg, transparent, black 65%);
+  }
+  .reading-text { @apply min-w-0 break-words text-base leading-relaxed sm:text-lg; }
+}
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --ring: 212.7 26.8% 83.9%;
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter { animation: page-enter 240ms ease-out both; }
+  @keyframes page-enter {
+    from { opacity: 0; transform: translateY(5px); }
   }
 }
 
-@layer base {
-  * {
-    @apply border-border;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-  body {
-    @apply bg-background text-foreground;
+}
+
+
+[role="checkbox"]:is([aria-checked="true"], [aria-checked="mixed"]) {
+  color: hsl(var(--background));
+  background: var(--link);
+  border-color: var(--link);
+}
+
+@media (forced-colors: active) {
+  :where(a, button, input):focus-visible { outline-color: Highlight; }
+  [role="checkbox"]:is([aria-checked="true"], [aria-checked="mixed"]) {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+    border-color: Highlight;
   }
+  .timer-track { stroke: GrayText; }
+  .timer-progress { stroke: CanvasText; }
+  .timer-marker { fill: CanvasText; }
 }

@@ -41,17 +41,15 @@
   }
 </script>
 
-<div
-  class="flex relative justify-center items-center flex-col gap-8 p-5 border-l-indigo-500 w-full mb-8"
->
-  <h4
-    class="md:text-2xl text-lg align-middle text-center text-black mt-3 font-bold"
-  >
-    ინსტრუქცია
-  </h4>
+<svelte:head>
+  <title>ატვირთვის ინსტრუქცია · კითხვების არქივი</title>
+</svelte:head>
 
-  <div class="flex w-full text-center items-center justify-between gap-2">
-    <Link visited="visited:text-purple-400" href="/upload-file">ატვირთვა</Link>
+<article class="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6 [overflow-wrap:anywhere]">
+  <h1 class="page-title">ატვირთვის ინსტრუქცია</h1>
+
+  <div class="panel flex flex-wrap items-center justify-between gap-3 p-4 sm:p-6">
+    <Link href="/upload-file">ატვირთვა</Link>
     <Button
       class="cursor-pointer"
       onclick={handleDownload}
@@ -68,7 +66,7 @@
   <p class="text-lg w-full">
     ინსტრუქციის უკეთ გასაგებად გთხოვთ წაკითხვის შემდეგ <button
       on:click={handleDownload}
-      class="font-bold cursor-pointer text-blue-600">გადმოწეროთ</button
+      class="site-link font-bold">გადმოწეროთ</button
     > მაგალითი ფაილი.
   </p>
 
@@ -76,8 +74,8 @@
 
   <p class="text-lg w-full">ფაილი უნდა იყოს doc, docx ფორმატის.</p>
 
-  <div class="text-lg w-full flex flex-col gap-2">
-    <p>ტურნირის შესახებ ინფორმაცია უნდა იყოს შემდეგი ფორმატის:</p>
+  <div class="panel grid gap-3 p-5 sm:p-7">
+    <h2 class="text-lg font-bold">ტურნირის შესახებ ინფორმაცია უნდა იყოს შემდეგი ფორმატის:</h2>
 
     <p><strong>tour_name:</strong> სახელი</p>
     <p><strong>tour_author:</strong> ავტორი1, ავტორი2, ავტორი3</p>
@@ -86,7 +84,7 @@
       - დღე)
     </p>
 
-    <p class="text-sm mt-2">
+    <p class="text-muted-foreground">
       * - ამ ეტაპზე სამწუხაროდ ვერ მოხერხდა ტესტერების შესახებ ინორმაციის
       დამატება. გთხოვთ ეს ინფორმაცია ამოიღოთ ფაილიდან.
 
@@ -104,11 +102,11 @@
     </p>
   </div>
 
-  <div class="text-lg w-full flex flex-col gap-2">
-    <p>კითხვა უნდა იყოს შემდეგი ფორმატის:</p>
+  <div class="panel grid gap-3 p-5 sm:p-7">
+    <h2 class="text-lg font-bold">კითხვა უნდა იყოს შემდეგი ფორმატის:</h2>
 
     <p><strong>tour_question: 1.</strong> შეკითხვის ძირითადი ნაწილი</p>
-    <p class="text-sm mt-2 align-middle">
+    <p class="text-muted-foreground align-middle">
       * - ეს ნაწილია აუცილებალია - ქივორდი, შემდეგ ორწერტილი, კითხვის ნომერი,
       წერტილი.
       <br />
@@ -123,16 +121,16 @@
       * - დუპლეტისა და მასალიანი კითხვის მაგალითები იხილეთ ქვემოთ
     </p>
     <p><strong>question_answer:</strong> პასუხი</p>
-    <p class="text-sm mt-2">
+    <p class="text-muted-foreground">
       * - თუ კითხვას აქვს ჩათვლაც, ჩათვლის ნაწილიც ქივოდის შემდეგ უნდა მოდიოდეს
     </p>
     <p><strong>question_comment:</strong> კომენტარი</p>
-    <p class="text-sm mt-2">
+    <p class="text-muted-foreground">
       * - გთხოვთ აუცილებლად მიუთითეთ კომენტარის ნაწილი. თუ კითხვას კომენტარი არ
       აქვს, question_comment: ეს ნაწილი დატოვეთ მხოლოდ.
     </p>
     <p><strong>question_source:</strong> წყაროების სია</p>
-    <p class="text-sm mt-2">
+    <p class="text-muted-foreground">
       * - რამდენიმე მნიშვნელოვანი შენიშვნა წყაროებთან დაკავშირებით:
 
       <br />
@@ -146,17 +144,16 @@
       * - წყაროს მაგალითი: question_source: ირაკლი მახარაძე „დიადი მუნჯი“ \n https://www.live.ge/fexburti/pirveli-mertskhlis-alegoria/
     </p>
     <p><strong>question_author:</strong> ავტორების სია</p>
-    <p class="text-sm mt-2">
+    <p class="text-muted-foreground">
       * - ავტორების სია გამოყავით მძიმით (,).
       <br />
       აუცილებლად მიუთითეთ ავტორ(ებ)ი
     </p>
 
-    <p class="text-sm mt-2"></p>
   </div>
 
-  <div class="text-lg w-full flex flex-col gap-2 mt-3">
-    <p>შეკითხვის მაგალითი:</p>
+  <div class="panel grid gap-3 p-5 sm:p-7">
+    <h2 class="text-lg font-bold">შეკითხვის მაგალითი:</h2>
     <p>
       tour_question: 12. ერთი წიგნის გმირი სკოლაში შესვლას ენთუზიაზმით არ ხვდება
       და ამბობს, რომ სკოლაში შესვლით იწყება იქსი. ერთი წყაროს თანახმად “იქსის”
@@ -172,8 +169,8 @@
     </p>
   </div>
 
-  <div class="text-lg w-full flex flex-col gap-2 mt-3">
-    <p>დუპლეტის მაგალითი:</p>
+  <div class="panel grid gap-3 p-5 sm:p-7">
+    <h2 class="text-lg font-bold">დუპლეტის მაგალითი:</h2>
     <p>
       tour_question: 13. დუპლეტი: \n <br />1. პირველი კითხვა \n <br />2. მეორე
       კითხვა.
@@ -184,8 +181,8 @@
     </p>
   </div>
 
-  <div class="text-lg w-full flex flex-col gap-2 mt-3">
-    <p>მასალიანი შეკითხვის მაგალითი:</p>
+  <div class="panel grid gap-3 p-5 sm:p-7">
+    <h2 class="text-lg font-bold">მასალიანი შეკითხვის მაგალითი:</h2>
     <p>
       tour_question: 14. . დასარიგებელი მასალა: \n additional_resource: [ფოტო]
       \n შეკითხვის ძირითადი ნაწილი
@@ -196,7 +193,7 @@
     </p>
   </div>
 
-  <div class="text-lg w-full flex flex-col gap-2 mt-3">
+  <div class="panel grid gap-3 p-5 sm:p-7">
     <p class="text-underline underline italic">
       <b>მნიშვნელოვანი ინფორმაცია:</b>
     </p>
@@ -205,4 +202,4 @@
       აიტვირთა, წაშალეთ ტურნირი, ჩაასწორეთ ფაილი და თავიდან ატვირთეთ.
     </p>
   </div>
-</div>
+</article>

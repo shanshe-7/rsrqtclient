@@ -8,7 +8,7 @@
 
   import { z } from "zod";
   import { api } from "#lib/api/index.js";
-  import Toast, { addToast } from "#lib/components/toast/Toast.svelte";
+  import { addToast } from "#lib/components/toast/Toast.svelte";
   import { goto } from "$app/navigation";
 
   const MB = (size) => {
@@ -76,24 +76,22 @@
   }
 </script>
 
-<Toast />
+<svelte:head>
+  <title>ტურნირის ატვირთვა · კითხვების არქივი</title>
+</svelte:head>
 
-<div
-  class="flex relative justify-center items-center flex-col gap-8 p-5 border-l-indigo-500 w-full"
->
-  <div class="flex justify-center align-middle mt-8 p-5 text-center text-xl">
-    <p>ტურნირის შექმნა</p>
-  </div>
+<section class="form-page panel">
+  <h1 class="page-title">ტურნირის ატვირთვა</h1>
 
-  <p class="text-lg w-full md:w-2/3 align-middle text-center">
+  <p class="text-muted-foreground">
     <strong
       >ფაილის ასატვირთად საჭიროა ფაილს ჰქონდეს სპეციალური ფორმატი. ამიტომ
       ატვირთვამდე გთხოვთ გაეცნოთ</strong
     >
-    <Link href="/instruction" textColor="text-blue-700">ინსტრუქციას</Link>
+    <Link href="/instruction">ინსტრუქციას</Link>
   </p>
 
-  <form on:submit={handleSubmit} class="w-full md:w-2/4">
+  <form on:submit={handleSubmit} class="grid w-full gap-4">
     <Form.Field {form} name="file">
       <Form.Control>
         {#snippet children({ props: attrs })}
@@ -115,13 +113,13 @@
         {/snippet}
       </Form.Control>
       <Form.FieldErrors
-        ><p class="p-0 h-5">
+        ><p class="break-words leading-relaxed">
           {errors.hasOwnProperty("file") ? errors["file"] : ""}
         </p></Form.FieldErrors
       >
     </Form.Field>
 
-    <Form.Button class="mt-6" type="submit" disabled={isSubmitting}>
+    <Form.Button class="mt-2 w-fit" type="submit" disabled={isSubmitting}>
       {#if isSubmitting}
         გაგზავნა...
       {:else}
@@ -129,4 +127,4 @@
       {/if}</Form.Button
     >
   </form>
-</div>
+</section>

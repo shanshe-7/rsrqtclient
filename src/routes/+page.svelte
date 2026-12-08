@@ -16,7 +16,7 @@
   <div class="max-w-2xl">
     <h1 id="archive-title" class="text-3xl font-bold leading-tight sm:text-5xl lg:text-6xl">ტურნირების არქივი</h1>
     <p class="mt-4 max-w-lg text-base leading-relaxed text-foreground sm:text-lg">
-      აირჩიეთ ტურნირი და გაეცანით კითხვებსა და პასუხებს.
+      აირჩიეთ ტურნირი და ითამაშეთ
     </p>
   </div>
 </section>

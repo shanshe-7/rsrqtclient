@@ -19,11 +19,8 @@
 <a href="#content" class="skip-link">შინაარსზე გადასვლა</a>
 <header class="border-b bg-[var(--ink)]">
   <div class="site-width flex min-h-[4.75rem] flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3">
-    <a href="/" class="flex min-h-11 items-center gap-3 rounded-md font-bold">
-      <span class="grid size-10 shrink-0 place-items-center rounded-md bg-primary">
-        <BookOpen size={20} aria-hidden="true" />
-      </span>
-      კითხვების არქივი
+    <a href="/" aria-label="მთავარი გვერდი" class="grid size-11 shrink-0 place-items-center rounded-md bg-primary hover:bg-accent">
+      <BookOpen size={20} aria-hidden="true" />
     </a>
     <nav aria-label="მთავარი ნავიგაცია" class="grid w-full grid-cols-3 gap-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2">
       <a href="/" class="site-button !px-2 hover:bg-muted sm:!px-4" aria-current={currentPath === "/" ? "page" : undefined}>ტურნირები</a>

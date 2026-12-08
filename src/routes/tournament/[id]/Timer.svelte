@@ -1,78 +1,95 @@
 <script>
+  import Pause from "@lucide/svelte/icons/pause";
+  import Play from "@lucide/svelte/icons/play";
+  import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
+  import Volume2 from "@lucide/svelte/icons/volume-2";
+  import VolumeX from "@lucide/svelte/icons/volume-x";
   import { onDestroy } from "svelte";
-  import { prefersReducedMotion, tweened } from "svelte/motion";
-  import { linear as easing } from "svelte/easing";
 
-  let countdown = 60;
+  const duration = 60_000;
+  let remaining = $state(duration);
+  let running = $state(false);
+  let muted = $state(false);
   let audio;
-  let muted = false;
+  let deadline = 0;
+  let nextTick;
+  let runDuration = $state(duration);
 
-  let now = Date.now();
-  let end = now + countdown * 1000;
-  let intervalId;
-  let resetId;
+  const seconds = $derived(Math.ceil(remaining / 1000));
+  const completed = $derived(remaining === 0);
+  const startLabel = $derived(remaining === duration ? "დაწყება" : completed ? "თავიდან დაწყება" : "გაგრძელება");
 
   onDestroy(() => {
-    clearInterval(intervalId);
-    clearTimeout(resetId);
+    clearTimeout(nextTick);
+    stopAlarm();
   });
 
-  const duration = 1000;
-  let offset = tweened(1, { duration, easing });
-  let rotation = tweened(360, { duration, easing });
-
-  $: count = Math.max(Math.ceil((end - now) / 1000), 0);
-  $: offset.set(count / countdown, { duration: prefersReducedMotion.current ? 0 : duration });
-  $: rotation.set((count / countdown) * 360, { duration: prefersReducedMotion.current ? 0 : duration });
-
-  function tick() {
-    now = Date.now();
-
-    if (now >= end) {
-      clearInterval(intervalId);
-      intervalId = undefined;
-      if (audio && !muted) {
-        audio.play();
-      }
-
-      const delay = muted ? 1000 : 2900;
-      resetId = setTimeout(handleReset, delay);
+  function stopAlarm() {
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
     }
   }
 
-  function handleStart() {
-    now = Date.now();
-    end = now + count * 1000;
+  function update() {
+    clearTimeout(nextTick);
+    if (!running) return;
 
-    clearInterval(intervalId);
-    intervalId = setInterval(tick, 100);
+    remaining = Math.max(0, deadline - performance.now());
+    if (remaining === 0) {
+      running = false;
+      if (audio && !muted) {
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+      }
+      return;
+    }
+
+    // Wake at the next visible second boundary. The deadline remains the source of truth.
+    nextTick = setTimeout(update, remaining % 1000 || 1000);
   }
 
-  function handlePause() {
-    clearInterval(intervalId);
-    intervalId = undefined;
+  function toggleRunning() {
+    if (running) {
+      update();
+      running = false;
+      clearTimeout(nextTick);
+      return;
+    }
+
+    stopAlarm();
+    runDuration = completed ? duration : remaining;
+    deadline = performance.now() + runDuration;
+    remaining = runDuration;
+    running = true;
+    update();
   }
 
-  function handleReset() {
-    clearInterval(intervalId);
-    clearTimeout(resetId);
-    intervalId = undefined;
-
-    offset.set(1);
-    rotation.set(360);
-    now = Date.now();
-    end = now + countdown * 1000;
+  function reset() {
+    running = false;
+    clearTimeout(nextTick);
+    stopAlarm();
+    remaining = duration;
   }
 
   function toggleMute() {
     muted = !muted;
+    if (muted) stopAlarm();
   }
 </script>
 
-<div class="page-enter flex w-full flex-col items-center">
-  <audio src="/alarm.mp3" bind:this={audio}></audio>
+<svelte:document onvisibilitychange={update} />
 
-  <svg viewBox="-50 -50 100 100" class="h-36 w-full max-w-36" role="img" aria-label={`დარჩენილი დრო: ${count} წმ`}>
+<div
+  class="page-enter flex w-full flex-col items-center"
+  class:running
+  style:--run-duration={`${runDuration}ms`}
+  style:--start-offset={1 - runDuration / duration}
+  style:--start-angle={`${(1 - runDuration / duration) * 360}deg`}
+>
+  <audio src="/alarm.mp3" preload="auto" bind:this={audio}></audio>
+
+  <svg viewBox="-50 -50 100 100" class="h-36 w-full max-w-36" role="img" aria-label={`დარჩენილი დრო: ${seconds} წმ`}>
     <g fill="none" stroke-width="3">
       <circle stroke="var(--timer-track)" class="timer-track" r="46" />
       <path
@@ -81,94 +98,98 @@
         d="M 0 -46 a 46 46 0 0 0 0 92 46 46 0 0 0 0 -92"
         pathLength="1"
         stroke-dasharray="1"
-        stroke-dashoffset={$offset}
+        stroke-dashoffset={1 - remaining / duration}
       />
     </g>
-
-    <g fill="currentColor" stroke="none" class="timer-marker">
-      <g transform="rotate({$rotation})">
-        <g transform="translate(0 -46)">
-          <circle r="4" />
-        </g>
+    {#if !completed}
+      <g fill="currentColor" class="timer-marker" style:transform={`rotate(${(1 - remaining / duration) * 360}deg)`}>
+        <circle r="3.5" cy="-46" />
       </g>
-    </g>
-
-    <g text-anchor="middle" dominant-baseline="baseline" font-size="13">
-      <text x="0" y="5" fill="currentColor">
-        {count}
-      </text>
-    </g>
+    {/if}
+    <text x="0" y="5" text-anchor="middle" font-size="15" fill="currentColor" class="tabular-nums">
+      {seconds}
+    </text>
   </svg>
 
-  <div class="mt-3 flex flex-wrap justify-center gap-2">
-    {#if !intervalId}
-      <!-- Start -->
-      <button
-        class="site-button min-w-11 bg-primary !p-2 hover:bg-accent"
-        aria-label="დაწყება"
-        disabled={count === 0}
-        on:click={handleStart}
-      >
-        <svg viewBox="-50 -50 100 100" width="20" height="20">
-          <path
-            d="M -25 -40 l 60 40 -60 40z"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="20"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </button>
-    {:else}
-      <!-- Pause -->
-      <button
-        class="site-button min-w-11 bg-primary !p-2 hover:bg-accent"
-        aria-label="შეჩერება"
-        on:click={handlePause}
-      >
-        <svg viewBox="-50 -50 100 100" width="20" height="20">
-          <path
-            d="M -25 -30 v 60 m 50 0 v -60"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="20"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </button>
+  <div class="grid h-5 place-items-center text-xs font-semibold text-foreground" role="status">
+    {#if completed}
+      <span class="timer-finished">დრო ამოიწურა</span>
     {/if}
+  </div>
 
-    <!-- Reset -->
+  <div class="mt-2 flex flex-wrap justify-center gap-2">
     <button
-      aria-label="განულება"
-      on:click={handleReset}
-      class="site-button min-w-11 bg-primary !p-2 hover:bg-accent"
+      type="button"
+      class="timer-control site-button min-w-11 bg-primary !p-2 hover:bg-accent"
+      aria-label={running ? "შეჩერება" : startLabel}
+      onclick={toggleRunning}
     >
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-        <path d="M12 5V2L8 6l4 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" />
-      </svg>
+      {#if running}
+        <Pause size={20} aria-hidden="true" />
+      {:else}
+        <Play size={20} aria-hidden="true" />
+      {/if}
     </button>
 
-    <button class="site-button min-w-11 bg-secondary !p-2 hover:bg-accent" aria-label="ხმის გამორთვა" aria-pressed={muted} on:click={toggleMute}>
+    <button
+      type="button"
+      aria-label="განულება"
+      onclick={reset}
+      class="timer-control site-button min-w-11 bg-primary !p-2 hover:bg-accent"
+    >
+      <RotateCcw size={20} aria-hidden="true" />
+    </button>
+
+    <button
+      type="button"
+      class="timer-control site-button min-w-11 bg-secondary !p-2 hover:bg-accent"
+      aria-label="ხმის გამორთვა"
+      aria-pressed={muted}
+      onclick={toggleMute}
+    >
       {#if muted}
-        <!-- Muted icon -->
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-          <path
-            d="M16 7.41L14.59 6 12 8.59 9.41 6 8 7.41 10.59 10 8 12.59 9.41 14 12 11.41 14.59 14 16 12.59 13.41 10z"
-          />
-          <path d="M5 9v6h4l5 5V4l-5 5H5z" />
-        </svg>
+        <VolumeX size={20} aria-hidden="true" />
       {:else}
-        <!-- Unmuted / volume icon -->
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-          <path d="M3 9v6h4l5 5V4L7 9H3z" />
-          <path
-            d="M14.5 12c0-1.77-1.02-3.29-2.5-4.03v8.06c1.48-.74 2.5-2.26 2.5-4.03z"
-          />
-        </svg>
+        <Volume2 size={20} aria-hidden="true" />
       {/if}
     </button>
   </div>
 </div>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .running .timer-progress {
+      animation: drain var(--run-duration) linear both;
+    }
+
+    .running .timer-marker {
+      animation: orbit var(--run-duration) linear both;
+    }
+
+    .timer-control {
+      transition: background-color 140ms ease, transform 140ms ease;
+    }
+
+    .timer-control:active {
+      transform: scale(.96);
+    }
+
+    .timer-finished {
+      animation: settle 180ms ease-out both;
+    }
+
+    @keyframes drain {
+      from { stroke-dashoffset: var(--start-offset); }
+      to { stroke-dashoffset: 1; }
+    }
+
+    @keyframes orbit {
+      from { transform: rotate(var(--start-angle)); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes settle {
+      from { opacity: 0; transform: translateY(3px); }
+    }
+  }
+</style>

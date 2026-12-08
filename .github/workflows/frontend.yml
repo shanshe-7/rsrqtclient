@@ -39,22 +39,21 @@ jobs:
 
       - name: Deploy frontend over SSH
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          FRONTEND_DEPLOY_KEY: ${{ secrets.FRONTEND_DEPLOY_KEY }}
           HOST: ${{ secrets.HOST }}
-          USERNAME: ${{ secrets.USERNAME }}
         run: |
           set -euo pipefail
-          if [[ -z "$SSH_PRIVATE_KEY" || -z "$HOST" || -z "$USERNAME" ]]; then
-            echo "::error::The SSH_PRIVATE_KEY, HOST, and USERNAME secrets are required."
+          if [[ -z "$FRONTEND_DEPLOY_KEY" || -z "$HOST" ]]; then
+            echo "::error::The FRONTEND_DEPLOY_KEY and HOST secrets are required."
             exit 1
           fi
 
           umask 077
           ssh_dir=$(mktemp -d)
           trap 'rm -rf -- "$ssh_dir"' EXIT
-          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$ssh_dir/deploy_key"
+          printf '%s\n' "$FRONTEND_DEPLOY_KEY" | tr -d '\r' > "$ssh_dir/deploy_key"
           if ! ssh-keygen -y -P '' -f "$ssh_dir/deploy_key" >/dev/null 2>&1; then
-            echo "::error::SSH_PRIVATE_KEY must contain a readable OpenSSH private key without a passphrase."
+            echo "::error::FRONTEND_DEPLOY_KEY must contain a readable OpenSSH private key without a passphrase."
             exit 1
           fi
 
@@ -73,27 +72,7 @@ jobs:
 
           release="${GITHUB_SHA:0:12}"
           index_checksum=$(sha256sum build/index.html | cut -d ' ' -f 1)
-          tar -C build -cf - . | ssh "${ssh_args[@]}" "$USERNAME@$HOST" "
-            set -eu
-            base=/var/www/rsrquestions
-            live=\$base/build
-            stage=\$(mktemp -d \"\$base/.stage-$release.XXXXXX\")
-            trap 'rm -rf -- \"\$stage\"' EXIT
-            tar --no-same-owner -xf - -C \"\$stage\"
-            printf '%s  %s\\n' '$index_checksum' \"\$stage/index.html\" | sha256sum --check --status
-            test -d \"\$stage/_app/immutable\"
-
-            backup=\$(mktemp -d \"\$base/.rollback-$release.XXXXXX\")
-            cp -p \"\$live/index.html\" \"\$backup/index.html\"
-            # Publish assets before switching the entry point. Retain earlier hashed assets.
-            cp -a \"\$stage/_app/.\" \"\$live/_app/\"
-            for name in alarm.mp3 favicon.png upload-instructions.md; do
-              install -m 0644 \"\$stage/\$name\" \"\$live/\$name\"
-            done
-            install -m 0644 \"\$stage/index.html\" \"\$live/.index-$release.html\"
-            mv -f \"\$live/.index-$release.html\" \"\$live/index.html\"
-            printf 'Activated %s; previous index saved in %s\\n' '$release' \"\$backup\"
-          "
+          tar -C build -cf - . | ssh "${ssh_args[@]}" "rsrfrontend@$HOST" "deploy $release $index_checksum"
 
       - name: Verify live deployment
         run: |

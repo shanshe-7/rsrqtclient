@@ -1,9 +1,21 @@
 <!DOCTYPE html>
-<html lang="ka">
+<html lang="ka" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="%sveltekit.assets%/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <meta name="theme-color" content="#5a1727" />
+    <script>
+      try {
+        if (localStorage.getItem("theme") === "dark") {
+          document.documentElement.dataset.theme = "dark";
+          document.querySelector('meta[name="theme-color"]').content = "#1a1216";
+        }
+      } catch {
+        // Keep the default theme when browser storage is unavailable.
+      }
+    </script>
 
     %sveltekit.head%
   </head>

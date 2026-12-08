@@ -27,7 +27,56 @@
     --timer-track: #9d6873;
     --radius: 0.85rem;
     --ink: #1a1216;
+    --header: #1a1216;
+    --header-hover: 347 25% 19%;
+    --header-logo: #9b2236;
+    --header-border: 348 23% 36%;
+    --header-ring: 352 100% 89%;
+    --hero: linear-gradient(115deg, #451321, #5a1727 73%, #621829);
+    --hero-pattern: #dc7e8a;
     --link: #ffc2cb;
+    --link-hover: #ffffff;
+    --check-color: #2e141b;
+    --check-background: #ffc2cb;
+    --check-border: #ffc2cb;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --background: 0 0% 100%;
+    --foreground: 0 0% 0%;
+    --muted: 218 58% 96%;
+    --muted-foreground: 220 30% 23%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 0%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 0%;
+    --border: 218 25% 79%;
+    --input: 218 30% 34%;
+    --primary: 215 75% 90%;
+    --primary-foreground: 0 0% 0%;
+    --secondary: 215 53% 94%;
+    --secondary-foreground: 0 0% 0%;
+    --accent: 215 65% 91%;
+    --accent-foreground: 0 0% 0%;
+    --destructive: 350 78% 29%;
+    --destructive-foreground: 0 0% 100%;
+    --ring: 218 80% 29%;
+    --timer-track: #707b90;
+    --ink: #f3f6fc;
+    --header: #5a1727;
+    --header-hover: 348 45% 31%;
+    --header-logo: #42101c;
+    --header-border: 349 62% 82%;
+    --header-ring: 211 100% 93%;
+    --hero: linear-gradient(115deg, #ffffff, #edf3ff);
+    --hero-pattern: #7597ca;
+    --link: #103776;
+    --link-hover: #092c66;
+    --icon: #0c326b;
+    --check-color: #0c326b;
+    --check-background: #dcecff;
+    --check-border: #0c326b;
   }
 
   * { @apply border-border; }
@@ -37,6 +86,7 @@
     line-height: 1.65;
   }
   ::selection { background: #ffc2cb; color: #32101b; }
+  :root[data-theme="light"] ::selection { background: #0c326b; color: white; }
   :where(a, button, input):focus-visible {
     outline: 3px solid hsl(var(--ring));
     outline-offset: 4px;
@@ -55,7 +105,7 @@
     text-underline-offset: 0.22em;
     overflow-wrap: anywhere;
   }
-  .site-link:hover { color: white; text-decoration-thickness: 2px; }
+  .site-link:hover { color: var(--link-hover); text-decoration-thickness: 2px; }
   .site-button {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold;
     transition: background-color 160ms ease, border-color 160ms ease;
@@ -63,7 +113,7 @@
   .archive-hero {
     isolation: isolate;
     @apply relative overflow-hidden rounded-lg border px-5 py-12 sm:px-10 sm:py-16 lg:px-14 lg:py-20;
-    background: linear-gradient(115deg, #451321, #5a1727 73%, #621829);
+    background: var(--hero);
   }
   .archive-hero::after {
     content: '';
@@ -74,7 +124,7 @@
     z-index: -1;
     opacity: .19;
     background:
-      repeating-radial-gradient(circle at 77% 50%, transparent 0 23px, #dc7e8a 24px 25px, transparent 26px 36px);
+      repeating-radial-gradient(circle at 77% 50%, transparent 0 23px, var(--hero-pattern) 24px 25px, transparent 26px 36px);
     mask-image: linear-gradient(90deg, transparent, black 65%);
   }
   .reading-text { @apply min-w-0 break-words text-base leading-relaxed sm:text-lg; }
@@ -97,10 +147,15 @@
 
 
 [role="checkbox"]:is([aria-checked="true"], [aria-checked="mixed"]) {
-  color: hsl(var(--background));
-  background: var(--link);
-  border-color: var(--link);
+  color: var(--check-color);
+  background: var(--check-background);
+  border-color: var(--check-border);
 }
+
+:root[data-theme="light"] :is(.lucide, .ui-icon) { color: var(--icon); }
+:root[data-theme="light"] [role="checkbox"]:is([aria-checked="true"], [aria-checked="mixed"]) .lucide { color: inherit; }
+:root[data-theme="light"] .timer-progress { stroke: #001332; }
+:root[data-theme="light"] .timer-marker { fill: #001332; }
 
 @media (forced-colors: active) {
   :where(a, button, input):focus-visible { outline-color: Highlight; }
@@ -111,6 +166,6 @@
     border-color: Highlight;
   }
   .timer-track { stroke: GrayText; }
-  .timer-progress { stroke: CanvasText; }
-  .timer-marker { fill: CanvasText; }
+  :root[data-theme] .timer-progress, .timer-progress { stroke: CanvasText; }
+  :root[data-theme] .timer-marker, .timer-marker { fill: CanvasText; }
 }

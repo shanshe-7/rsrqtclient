@@ -1,5 +1,8 @@
 <script>
   import BookOpen from "@lucide/svelte/icons/book-open";
+  import Moon from "@lucide/svelte/icons/moon";
+  import Sun from "@lucide/svelte/icons/sun";
+  import { onMount } from "svelte";
   import LogIn from "@lucide/svelte/icons/log-in";
   import Upload from "@lucide/svelte/icons/upload";
   import { page } from "$app/state";
@@ -10,18 +13,48 @@
 
   const { children } = $props();
   const currentPath = $derived(page.url.pathname);
+
+  let lightMode = $state(true);
+
+  onMount(() => {
+    lightMode = document.documentElement.dataset.theme === "light";
+  });
+
+  function toggleTheme() {
+    lightMode = !lightMode;
+    const theme = lightMode ? "light" : "dark";
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = lightMode ? "#5a1727" : "#1a1216";
+    try {
+      localStorage.setItem("theme", theme);
+    } catch {
+      // The current page still uses the selected theme.
+    }
+  }
 </script>
 
-<svelte:head>
-  <meta name="theme-color" content="#1a1216" />
-</svelte:head>
-
 <a href="#content" class="skip-link">შინაარსზე გადასვლა</a>
-<header class="border-b bg-[var(--ink)]">
+<header class="site-header border-b">
   <div class="site-width flex min-h-[4.75rem] flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3">
-    <a href="/" aria-label="მთავარი გვერდი" class="grid size-11 shrink-0 place-items-center rounded-md bg-primary hover:bg-accent">
-      <BookOpen size={20} aria-hidden="true" />
-    </a>
+    <div class="flex items-center gap-2">
+      <a href="/" aria-label="მთავარი გვერდი" class="header-logo grid size-11 shrink-0 place-items-center rounded-md">
+        <BookOpen size={20} aria-hidden="true" />
+      </a>
+      <button
+        type="button"
+        class="site-button border !px-3"
+        aria-label="ღია რეჟიმი"
+        aria-pressed={lightMode}
+        title={lightMode ? "მუქ რეჟიმზე გადასვლა" : "ღია რეჟიმზე გადასვლა"}
+        onclick={toggleTheme}
+      >
+        {#if lightMode}
+          <Moon size={20} aria-hidden="true" />
+        {:else}
+          <Sun size={20} aria-hidden="true" />
+        {/if}
+      </button>
+    </div>
     <nav aria-label="მთავარი ნავიგაცია" class="grid w-full grid-cols-3 gap-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2">
       <a href="/" class="site-button !px-2 hover:bg-muted sm:!px-4" aria-current={currentPath === "/" ? "page" : undefined}>ტურნირები</a>
       <a href="/upload-file" class="site-button !px-2 hover:bg-muted sm:!px-4" aria-current={currentPath === "/upload-file" ? "page" : undefined}>
@@ -49,7 +82,18 @@
 
 <style>
   main:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
+  .site-header {
+    color: white;
+    background: var(--header);
+    --icon: #d6eaff;
+    --border: var(--header-border);
+    --muted: var(--header-hover);
+    --ring: var(--header-ring);
+  }
+  .site-header .site-button:hover, .site-header .site-button[aria-pressed="true"],
+  .header-logo:hover { background: hsl(var(--header-hover)); }
+  .header-logo { background: var(--header-logo); }
   [aria-current="page"] { background: hsl(var(--muted)); text-decoration: underline; text-underline-offset: .3em; }
-  .skip-link { position: fixed; top: 1rem; left: 1rem; z-index: 60; transform: translateY(-200%); background: var(--ink); padding: .75rem 1rem; }
+  .skip-link { position: fixed; top: 1rem; left: 1rem; z-index: 60; transform: translateY(-200%); color: hsl(var(--foreground)); background: var(--ink); padding: .75rem 1rem; }
   .skip-link:focus { transform: none; }
 </style>

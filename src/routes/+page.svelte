@@ -1,8 +1,8 @@
 <script lang="js">
   import Link from "../common/link.svelte";
-  import Pagination from "$lib/components/pagination/pagination.svelte";
+  import Pagination from "#lib/components/pagination/pagination.svelte";
 
-  import TournamentLink from "$lib/components/tournamentLink/tournamentLink.svelte";
+  import TournamentLink from "#lib/components/tournamentLink/tournamentLink.svelte";
 
   export let data;
 </script>

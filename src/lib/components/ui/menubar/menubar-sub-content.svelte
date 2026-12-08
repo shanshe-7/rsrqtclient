@@ -1,6 +1,6 @@
 <script>
 	import { Menubar as MenubarPrimitive } from "bits-ui";
-	import { cn, flyAndScale } from "$lib/utils.js";
+	import { cn, flyAndScale } from "#lib/utils.js";
 	let className = undefined;
 	export let transition = flyAndScale;
 	export let transitionConfig = { x: -10, y: 0 };
@@ -8,16 +8,23 @@
 </script>
 
 <MenubarPrimitive.SubContent
-	{transition}
-	{transitionConfig}
+	forceMount
 	class={cn(
 		"bg-popover text-popover-foreground z-50 min-w-max rounded-md border p-1 focus:outline-none",
 		className
 	)}
 	{...$$restProps}
-	on:focusout
-	on:pointermove
-	on:keydown
+
+
+
 >
-	<slot />
+	{#snippet child({ props, wrapperProps, open })}
+		{#if open}
+			<div {...wrapperProps}>
+				<div {...props} transition:transition={transitionConfig}>
+					<slot />
+				</div>
+			</div>
+		{/if}
+	{/snippet}
 </MenubarPrimitive.SubContent>

@@ -1,9 +1,9 @@
 <script lang="js">
-  import { publicApi } from "$lib/api";
-  import { Button } from "$lib/components/ui/button/index.js";
+  import { publicApi } from "#lib/api/index.js";
+  import { Button } from "#lib/components/ui/button/index.js";
   import Link from "../../common/link.svelte";
 
-  import { PUBLIC_BASE_URL } from "$env/static/public";
+  import { PUBLIC_BASE_URL } from "$app/env/public";
 
   let isDownloading = false;
 
@@ -54,7 +54,7 @@
     <Link visited="visited:text-purple-400" href="/upload-file">ატვირთვა</Link>
     <Button
       class="cursor-pointer"
-      on:click={handleDownload}
+      onclick={handleDownload}
       disabled={isDownloading}
     >
       {#if isDownloading}

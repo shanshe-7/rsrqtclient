@@ -1,6 +1,6 @@
 <script>
 	import { Menubar as MenubarPrimitive } from "bits-ui";
-	import { cn } from "$lib/utils.js";
+	import { cn } from "#lib/utils.js";
 	let className = undefined;
 	export let inset = undefined;
 	export { className as class };
@@ -13,13 +13,13 @@
 		className
 	)}
 	{...$$restProps}
-	on:click
-	on:keydown
-	on:focusin
-	on:focusout
-	on:pointerleave
-	on:pointermove
-	on:pointerdown
+
+
+
+
+
+
+
 >
 	<slot />
 </MenubarPrimitive.Item>

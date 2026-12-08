@@ -1,6 +1,6 @@
 <script>
 	import { Menubar as MenubarPrimitive } from "bits-ui";
-	import { cn, flyAndScale } from "$lib/utils.js";
+	import { cn, flyAndScale } from "#lib/utils.js";
 	let className = undefined;
 	export let sideOffset = 8;
 	export let alignOffset = -4;
@@ -12,8 +12,7 @@
 </script>
 
 <MenubarPrimitive.Content
-	{transition}
-	{transitionConfig}
+	forceMount
 	{sideOffset}
 	{align}
 	{alignOffset}
@@ -23,7 +22,15 @@
 		className
 	)}
 	{...$$restProps}
-	on:keydown
+
 >
-	<slot />
+	{#snippet child({ props, wrapperProps, open })}
+		{#if open}
+			<div {...wrapperProps}>
+				<div {...props} transition:transition={transitionConfig}>
+					<slot />
+				</div>
+			</div>
+		{/if}
+	{/snippet}
 </MenubarPrimitive.Content>

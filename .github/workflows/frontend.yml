@@ -14,13 +14,13 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: "18.20.5"
+          node-version: "22"
 
       - name: Build Frontend
         env:
           PUBLIC_BASE_URL: ${{ secrets.PUBLIC_BASE_URL }}
         run: |
-          npm install
+          npm ci
           npm run build
 
       - name: Deploy Frontend

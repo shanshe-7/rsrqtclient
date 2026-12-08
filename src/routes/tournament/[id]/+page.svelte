@@ -1,8 +1,8 @@
 <script lang="js">
-  import Pagination from "$lib/components/pagination/pagination.svelte";
+  import Pagination from "#lib/components/pagination/pagination.svelte";
   import Question from "./Question.svelte";
-  import { Checkbox } from "$lib/components/ui/checkbox/index.js";
-  import { Label } from "$lib/components/ui/label/index.js";
+  import { Checkbox } from "#lib/components/ui/checkbox/index.js";
+  import { Label } from "#lib/components/ui/label/index.js";
   import Timer from "./Timer.svelte";
 
   let showAnswer = false;

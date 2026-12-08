@@ -1,5 +1,5 @@
 <script lang="js">
-  import { authStore } from "$lib/auth";
+  import { authStore } from "#lib/auth/index.js";
   import Login from "./Login.svelte";
   import Register from "./Register.svelte";
   import Link from "../../../common/link.svelte";

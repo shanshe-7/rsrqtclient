@@ -1,7 +1,7 @@
 <script>
 	import { Pagination as PaginationPrimitive } from "bits-ui";
-	import { cn } from "$lib/utils.js";
-	import { buttonVariants } from "$lib/components/ui/button/index.js";
+	import { cn } from "#lib/utils.js";
+	import { buttonVariants } from "#lib/components/ui/button/index.js";
 	let className = undefined;
 	export let page;
 	export let size = "icon";
@@ -10,7 +10,7 @@
 </script>
 
 <PaginationPrimitive.Page
-	bind:page
+	{page}
 	class={cn(
 		buttonVariants({
 			variant: isActive ? "outline" : "ghost",
@@ -19,7 +19,6 @@
 		className
 	)}
 	{...$$restProps}
-	on:click
 >
 	<slot>{page.value}</slot>
 </PaginationPrimitive.Page>

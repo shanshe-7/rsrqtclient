@@ -16,7 +16,7 @@ npm create svelte@latest my-app
 
 ## Developing
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+Use Node.js 22.17 or newer. Run `npm ci` to install the locked dependencies, then start the development server:
 
 ```bash
 npm run dev

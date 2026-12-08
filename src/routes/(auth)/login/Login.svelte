@@ -1,15 +1,15 @@
 <script lang="js">
-  import { authStore } from "$lib/auth";
-  import * as Form from "$lib/components/ui/form";
-  import { Input } from "$lib/components/ui/input";
+  import { authStore } from "#lib/auth/index.js";
+  import * as Form from "#lib/components/ui/form/index.js";
+  import { Input } from "#lib/components/ui/input/index.js";
   import { superForm } from "sveltekit-superforms";
-  import { page } from "$app/stores";
+  import { page } from "$app/state";
 
   import { z } from "zod";
-  import { publicApi } from "$lib/api";
-  import Toast, { addToast } from "$lib/components/toast/Toast.svelte";
+  import { publicApi } from "#lib/api/index.js";
+  import Toast, { addToast } from "#lib/components/toast/Toast.svelte";
   import { goto } from "$app/navigation";
-  import { PUBLIC_BASE_URL } from "$env/static/public";
+  import { PUBLIC_BASE_URL } from "$app/env/public";
 
   const formSchema = z.object({
     email: z.string().email("მეილის არასწორი მისამართი"), // Required valid email
@@ -33,7 +33,7 @@
     const validationResult = formSchema.safeParse($formData);
 
     if (!validationResult.success) {
-      errors = validationResult.error.formErrors.fieldErrors;
+      errors = z.flattenError(validationResult.error).fieldErrors;
     } else {
       try {
         errors = {};
@@ -50,7 +50,7 @@
         }
 
         authStore.login({ user, token });
-        const redirectUrl = $page.url.searchParams.get("redirect") || "/";
+        const redirectUrl = page.url.searchParams.get("redirect") || "/";
 
         goto(redirectUrl);
       } catch (error) {
@@ -67,9 +67,11 @@
 
 <form on:submit={handleSubmit} class="w-full md:w-2/4">
   <Form.Field {form} name="email">
-    <Form.Control let:attrs>
-      <Form.Label>მეილი</Form.Label>
-      <Input required type="email" {...attrs} bind:value={$formData.email} />
+    <Form.Control>
+      {#snippet children({ props: attrs })}
+        <Form.Label>მეილი</Form.Label>
+        <Input required type="email" {...attrs} bind:value={$formData.email} />
+      {/snippet}
     </Form.Control>
     <Form.FieldErrors
       ><p class="p-0 h-5">
@@ -79,14 +81,16 @@
   </Form.Field>
 
   <Form.Field {form} name="password">
-    <Form.Control let:attrs>
-      <Form.Label>პასვორდი</Form.Label>
-      <Input
-        type="password"
-        required
-        {...attrs}
-        bind:value={$formData.password}
-      />
+    <Form.Control>
+      {#snippet children({ props: attrs })}
+        <Form.Label>პასვორდი</Form.Label>
+        <Input
+          type="password"
+          required
+          {...attrs}
+          bind:value={$formData.password}
+        />
+      {/snippet}
     </Form.Control>
     <Form.FieldErrors
       ><p class="p-0 h-5">

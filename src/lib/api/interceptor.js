@@ -1,4 +1,4 @@
-import { authStore } from "$lib/auth";
+import { authStore } from "#lib/auth/index.js";
 
 export class ApiError extends Error {
   constructor(message, status, data) {
@@ -9,7 +9,7 @@ export class ApiError extends Error {
 }
 
 export const fetchWithInterceptor = async (url, options = {}) => {
-  const { isPublic = false, isFile = false, ...otherOptions } = options;
+  const { isPublic = false, isFile = false, fetch: fetchRequest = fetch, ...otherOptions } = options;
 
   const defaultOptions = {
     headers: {
@@ -30,7 +30,7 @@ export const fetchWithInterceptor = async (url, options = {}) => {
   };
 
   try {
-    const response = await fetch(url, fetchOptions);
+    const response = await fetchRequest(url, fetchOptions);
 
     if (response.status === 401 && !isPublic) {
       authStore.logout();

@@ -1,13 +1,13 @@
 <script lang="js">
   import Link from "../../../common/link.svelte";
-  import DeleteIcon from "$lib/components/delete/Delete.svelte";
-  import Dialog from "$lib/components/dialog/Dialog.svelte";
-  import { Button } from "$lib/components/ui/button";
-  import { getAuthState } from "$lib/auth";
-  import { api } from "$lib/api";
-  import Toast, { addToast } from "$lib/components/toast/Toast.svelte";
-  import { goto, invalidate } from "$app/navigation";
-  import { PUBLIC_BASE_URL } from "$env/static/public";
+  import DeleteIcon from "#lib/components/delete/Delete.svelte";
+  import Dialog from "#lib/components/dialog/Dialog.svelte";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import { getAuthState } from "#lib/auth/index.js";
+  import { api } from "#lib/api/index.js";
+  import Toast, { addToast } from "#lib/components/toast/Toast.svelte";
+  import { goto } from "$app/navigation";
+  import { PUBLIC_BASE_URL } from "$app/env/public";
 
   const { user } = getAuthState();
 
@@ -27,7 +27,7 @@
         `${PUBLIC_BASE_URL}/protected/tournament/${tournament?.id}`
       );
 
-      await goto("/", { invalidateAll: true });
+      await goto("/", { refreshAll: true });
       addToast("ტურნირი წაიშალა", "success");
     } catch (error) {
       handleToggleDialog();
@@ -47,10 +47,11 @@
     href={`/tournament/${tournament.id}`}>{tournament.name}</Link
   >
   {#if user?.id === Number(tournament?.uploader_id)}
-    <Dialog {open}>
-      <button on:click={handleToggleDialog} slot="trigger">
+    <Dialog bind:open>
+      <span slot="trigger">
         <DeleteIcon size={20} cursorState={"pointer"} />
-      </button>
+        <span class="sr-only">ტურნირის წაშლა</span>
+      </span>
       <p>
         დარწმუნებული ხართ რომ გსურთ წაშალოთ ტურნირი: <strong
           >{tournament?.name}</strong
@@ -58,10 +59,10 @@
       </p>
       <div slot="footer">
         <div class="flex gap-2">
-          <Button disabled={isSubmitting} on:click={handleToggleDialog}
+          <Button disabled={isSubmitting} onclick={handleToggleDialog}
             >არა</Button
           >
-          <Button disabled={isSubmitting} on:click={handleDelete}
+          <Button disabled={isSubmitting} onclick={handleDelete}
             >{#if isSubmitting}
               წაშლა...
             {:else}

@@ -1,15 +1,14 @@
 <script lang="js">
-  import { authStore } from "$lib/auth";
-  import * as Form from "$lib/components/ui/form";
-  import { Input } from "$lib/components/ui/input";
+  import { authStore } from "#lib/auth/index.js";
+  import * as Form from "#lib/components/ui/form/index.js";
+  import { Input } from "#lib/components/ui/input/index.js";
   import { superForm } from "sveltekit-superforms";
   import Link from "../../common/link.svelte";
-  import { page } from "$app/stores";
-  import { PUBLIC_BASE_URL } from "$env/static/public";
+  import { PUBLIC_BASE_URL } from "$app/env/public";
 
   import { z } from "zod";
-  import { api } from "$lib/api";
-  import Toast, { addToast } from "$lib/components/toast/Toast.svelte";
+  import { api } from "#lib/api/index.js";
+  import Toast, { addToast } from "#lib/components/toast/Toast.svelte";
   import { goto } from "$app/navigation";
 
   const MB = (size) => {
@@ -51,7 +50,7 @@
     const validationResult = formSchema.safeParse($formData);
 
     if (!validationResult.success) {
-      errors = validationResult.error.formErrors.fieldErrors;
+      errors = z.flattenError(validationResult.error).fieldErrors;
     } else {
       try {
         errors = {};
@@ -96,22 +95,24 @@
 
   <form on:submit={handleSubmit} class="w-full md:w-2/4">
     <Form.Field {form} name="file">
-      <Form.Control class="cursor-pointer" let:attrs>
-        <Form.Label class="cursor-pointer">ატვირთეთ ფაილი</Form.Label>
-        <Input
-          on:change={(event) => {
-            const file = event.target.files[0];
-            $formData.file = file;
-          }}
-          required
-          id="file"
-          name="file"
-          type="file"
-          class="cursor-pointer"
-          style={!$formData.file && "font-size: 0px"}
-          accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          {...attrs}
-        />
+      <Form.Control>
+        {#snippet children({ props: attrs })}
+          <Form.Label class="cursor-pointer">ატვირთეთ ფაილი</Form.Label>
+          <Input
+            on:change={(event) => {
+              const file = event.target.files[0];
+              $formData.file = file;
+            }}
+            required
+            id="file"
+            name="file"
+            type="file"
+            class="cursor-pointer"
+            style={!$formData.file && "font-size: 0px"}
+            accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            {...attrs}
+          />
+        {/snippet}
       </Form.Control>
       <Form.FieldErrors
         ><p class="p-0 h-5">

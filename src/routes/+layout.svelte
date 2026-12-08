@@ -1,6 +1,6 @@
 <script>
   import Link from "./../common/link.svelte";
-  import { getAuthState, authStore } from "$lib/auth";
+  import { getAuthState, authStore } from "#lib/auth/index.js";
   import "../app.css";
 
   import { onNavigate } from "$app/navigation";

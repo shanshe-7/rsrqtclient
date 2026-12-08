@@ -1,7 +1,7 @@
 <script>
 	import { Menubar as MenubarPrimitive } from "bits-ui";
-	import ChevronRight from "lucide-svelte/icons/chevron-right";
-	import { cn } from "$lib/utils.js";
+	import ChevronRight from "@lucide/svelte/icons/chevron-right";
+	import { cn } from "#lib/utils.js";
 	let className = undefined;
 	export let inset = undefined;
 	export { className as class };
@@ -13,13 +13,13 @@
 		inset && "pl-8",
 		className
 	)}
-	on:click
+
 	{...$$restProps}
-	on:keydown
-	on:focusin
-	on:focusout
-	on:pointerleave
-	on:pointermove
+
+
+
+
+
 >
 	<slot />
 	<ChevronRight class="ml-auto h-4 w-4" />

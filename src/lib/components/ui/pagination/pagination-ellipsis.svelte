@@ -1,12 +1,12 @@
 <script>
-	import Ellipsis from "lucide-svelte/icons/ellipsis";
-	import { cn } from "$lib/utils.js";
+	import Ellipsis from "@lucide/svelte/icons/ellipsis";
+	import { cn } from "#lib/utils.js";
 	let className = undefined;
 	export { className as class };
 </script>
 
 <span
-	aria-hidden
+	aria-hidden="true"
 	class={cn("flex h-9 w-9 items-center justify-center", className)}
 	{...$$restProps}
 >

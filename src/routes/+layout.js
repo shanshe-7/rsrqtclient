@@ -1,5 +1,5 @@
-import { getAuthState } from "$lib/auth";
-import { browser } from "$app/environment";
+import { getAuthState } from "#lib/auth/index.js";
+import { browser } from "$app/env";
 import { goto } from "$app/navigation";
 import { redirect } from "@sveltejs/kit";
 

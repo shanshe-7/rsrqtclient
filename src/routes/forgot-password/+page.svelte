@@ -1,14 +1,12 @@
 <script lang="js">
-  import { authStore } from "$lib/auth";
+  import { authStore } from "#lib/auth/index.js";
   import { publicApi } from "./../../lib/api/index.js";
-  import * as Form from "$lib/components/ui/form";
-  import { Input } from "$lib/components/ui/input";
+  import * as Form from "#lib/components/ui/form/index.js";
+  import { Input } from "#lib/components/ui/input/index.js";
   import { superForm } from "sveltekit-superforms";
-  import { superValidate } from "sveltekit-superforms/client";
-  import { zodClient } from "sveltekit-superforms/adapters";
   import Link from "../../common/link.svelte";
-  import Toast, { addToast } from "$lib/components/toast/Toast.svelte";
-  import { PUBLIC_BASE_URL } from "$env/static/public";
+  import Toast, { addToast } from "#lib/components/toast/Toast.svelte";
+  import { PUBLIC_BASE_URL } from "$app/env/public";
 
   import { z } from "zod";
 
@@ -31,7 +29,7 @@
     const validationResult = formSchema.safeParse($formData);
 
     if (!validationResult.success) {
-      errors = validationResult.error.formErrors.fieldErrors;
+      errors = z.flattenError(validationResult.error).fieldErrors;
     } else {
       errors = {};
       isSubmitting = true;
@@ -59,9 +57,11 @@
 <div class="flex justify-center items-center flex-col gap-8 p-5 w-full">
   <form on:submit={handleSubmit} class="w-full md:w-2/4">
     <Form.Field {form} name="email">
-      <Form.Control let:attrs>
-        <Form.Label>მოქმედი მეილი</Form.Label>
-        <Input required type="email" {...attrs} bind:value={$formData.email} />
+      <Form.Control>
+        {#snippet children({ props: attrs })}
+          <Form.Label>მოქმედი მეილი</Form.Label>
+          <Input required type="email" {...attrs} bind:value={$formData.email} />
+        {/snippet}
       </Form.Control>
       <Form.FieldErrors
         ><p class="p-0 h-5">

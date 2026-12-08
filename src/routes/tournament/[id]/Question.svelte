@@ -21,7 +21,7 @@
 
 <div class="flex flex-col gap-4 bg-slate-50 p-3 rounded-[8px]">
   <div class="flex flex-col gap-4">
-    <p>
+    <div>
       {question?.question_number}.
 
       {#each question?.body.split("\\n") as line, index (line)}
@@ -42,7 +42,7 @@
           </p>
         {/if}
       {/each}
-    </p>
+    </div>
 
     <div class="flex flex-col gap-2">
       {#if localHidden}
@@ -63,7 +63,7 @@
           </svg>
         </button>
       {/if}
-      <p class="flex gap-1 flex-wrap align-middle">
+      <div class="flex gap-1 flex-wrap align-middle">
         {#if !localHidden}
           <b>პასუხი:</b>
 
@@ -73,7 +73,7 @@
                 {#each line?.split("ჩათვლა:") as item, idx (item)}
                   {#if idx === 0}
                     {item}
-                    <button class="cursor-pointer" on:click={toggleAnswer}>
+                    <button class="cursor-pointer" aria-label="პასუხის დამალვა" on:click={toggleAnswer}>
                       <svg
                         width="12"
                         height="12"
@@ -96,7 +96,7 @@
               {:else}
                 {line}
 
-                <button class="cursor-pointer" on:click={toggleAnswer}>
+                <button class="cursor-pointer" aria-label="პასუხის დამალვა" on:click={toggleAnswer}>
                   <svg
                     width="12"
                     height="12"
@@ -118,7 +118,7 @@
             {/if}
           {/each}
         {/if}
-      </p>
+      </div>
     </div>
   </div>
   {#if !localHidden}
@@ -130,7 +130,7 @@
         <p>
           <b>წყარო:</b>
           {#each question.source?.split("\\n") as line, idx (line)}
-            {++idx}.
+            {idx + 1}.
             {#if isLink(line)}
               <a
                 class="text-blue-700 underline pr-1"

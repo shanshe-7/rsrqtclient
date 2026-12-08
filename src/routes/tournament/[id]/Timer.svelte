@@ -101,6 +101,7 @@
       <!-- Start -->
       <button
         class="bg-blue-700 p-4 rounded-full cursor-pointer"
+        aria-label="დაწყება"
         on:click={handleStart}
       >
         <svg viewBox="-50 -50 100 100" width="30" height="30">
@@ -118,6 +119,7 @@
       <!-- Pause -->
       <button
         class="bg-blue-700 p-4 rounded-full cursor-pointer"
+        aria-label="შეჩერება"
         on:click={handlePause}
       >
         <svg viewBox="-50 -50 100 100" width="30" height="30">
@@ -135,6 +137,7 @@
 
     <!-- Reset -->
     <button
+      aria-label="განულება"
       on:click={handleReset}
       class="bg-blue-700 p-4 rounded-full cursor-pointer"
     >

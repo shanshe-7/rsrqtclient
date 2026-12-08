@@ -1,55 +1,106 @@
 name: Frontend Deployment
+
 on:
   push:
     branches: [main]
-    paths:
-      - "**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
+    timeout-minutes: 15
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
+          cache: npm
 
-      - name: Build Frontend
+      - name: Build frontend
         env:
           PUBLIC_BASE_URL: ${{ secrets.PUBLIC_BASE_URL }}
         run: |
+          # Use the project's production env file when no override is configured.
+          if [[ -z "$PUBLIC_BASE_URL" ]]; then unset PUBLIC_BASE_URL; fi
           npm ci
           npm run build
+          test -s build/index.html
+          test -d build/_app/immutable
 
-      - name: Deploy Frontend
+      - name: Deploy frontend over SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           HOST: ${{ secrets.HOST }}
           USERNAME: ${{ secrets.USERNAME }}
         run: |
-          # Set up SSH
-          mkdir -p ~/.ssh
-          echo "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
+          set -euo pipefail
+          if [[ -z "$SSH_PRIVATE_KEY" || -z "$HOST" || -z "$USERNAME" ]]; then
+            echo "::error::The SSH_PRIVATE_KEY, HOST, and USERNAME secrets are required."
+            exit 1
+          fi
 
-          # Copy SvelteKit build files
-          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no \
-            -r build/* \
-            $USERNAME@$HOST:/var/www/rsrquestions/
-            
-          # Copy package files
-          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no \
-            package.json \
-            $USERNAME@$HOST:/var/www/rsrquestions/
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$ssh_dir/deploy_key"
+          if ! ssh-keygen -y -P '' -f "$ssh_dir/deploy_key" >/dev/null 2>&1; then
+            echo "::error::SSH_PRIVATE_KEY must contain a readable OpenSSH private key without a passphrase."
+            exit 1
+          fi
 
-          # Restart SvelteKit
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no $USERNAME@$HOST << 'EOF'
+          # Pin the production server's verified public host key.
+          printf '%s\n' 'rsrquestions-production ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFpc/2aEQ35k/OvBaA9VL1/rm7DpVyzAqBNwNX8i4VKW' > "$ssh_dir/known_hosts"
+          ssh_args=(
+            -i "$ssh_dir/deploy_key"
+            -o BatchMode=yes
+            -o IdentitiesOnly=yes
+            -o ConnectTimeout=10
+            -o StrictHostKeyChecking=yes
+            -o "UserKnownHostsFile=$ssh_dir/known_hosts"
+            -o HostKeyAlias=rsrquestions-production
+            -o HostKeyAlgorithms=ssh-ed25519
+          )
 
+          release="${GITHUB_SHA:0:12}"
+          index_checksum=$(sha256sum build/index.html | cut -d ' ' -f 1)
+          tar -C build -cf - . | ssh "${ssh_args[@]}" "$USERNAME@$HOST" "
+            set -eu
+            base=/var/www/rsrquestions
+            live=\$base/build
+            stage=\$(mktemp -d \"\$base/.stage-$release.XXXXXX\")
+            trap 'rm -rf -- \"\$stage\"' EXIT
+            tar --no-same-owner -xf - -C \"\$stage\"
+            printf '%s  %s\\n' '$index_checksum' \"\$stage/index.html\" | sha256sum --check --status
+            test -d \"\$stage/_app/immutable\"
 
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no $USERNAME@$HOST << 'EOF'
-            sudo systemctl reload nginx
-          EOF
+            backup=\$(mktemp -d \"\$base/.rollback-$release.XXXXXX\")
+            cp -p \"\$live/index.html\" \"\$backup/index.html\"
+            # Publish assets before switching the entry point. Retain earlier hashed assets.
+            cp -a \"\$stage/_app/.\" \"\$live/_app/\"
+            for name in alarm.mp3 favicon.png upload-instructions.md; do
+              install -m 0644 \"\$stage/\$name\" \"\$live/\$name\"
+            done
+            install -m 0644 \"\$stage/index.html\" \"\$live/.index-$release.html\"
+            mv -f \"\$live/.index-$release.html\" \"\$live/index.html\"
+            printf 'Activated %s; previous index saved in %s\\n' '$release' \"\$backup\"
+          "
 
-  
+      - name: Verify live deployment
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 3 --max-time 15 \
+            -H 'Cache-Control: no-cache' "https://rsrquestions.com/?release=$GITHUB_SHA" \
+            | cmp - build/index.html
+          curl --fail --silent --show-error --retry 3 --max-time 15 \
+            "https://rsrquestions.com/upload-instructions.md?release=$GITHUB_SHA" \
+            | cmp - build/upload-instructions.md

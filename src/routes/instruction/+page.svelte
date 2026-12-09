@@ -49,7 +49,7 @@
         ჩამოტვირთეთ მაგალითი (.docx)
       </Button>
       <a
-        href={asset("/upload-instructions.md")}
+        href={asset("upload-instructions.md")}
         download="upload-instructions.md"
         class="site-button border border-input hover:bg-accent"
       >

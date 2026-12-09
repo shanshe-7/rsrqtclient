@@ -72,7 +72,7 @@ question_author: ავტორი
 
 - **Text handout:** Include the text inside the prompt and use literal `\n` to separate it. Omit `additional_resource:` for text-only material.
 - **Photo handout:** Put `additional_resource:` in the question block before `question_answer:`. Insert one real embedded image in the Word body with that question, preferably as an inline picture. A URL, path, image description, or the printed placeholder `[ფოტო]` cannot substitute for the image.
-- The importer pairs marked questions with embedded pictures in document order. Include one picture per marked question, remove unrelated pictures such as logos, and check that the picture sequence matches the question sequence. If a question needs several pictures, get approval for how to combine or handle them before upload.
+- The importer matches each embedded picture to the question block containing it. Include one picture per marked question and remove unrelated pictures such as logos, especially inside question blocks. If a question needs several pictures, get approval for how to combine or handle them before upload.
 - The reader renders the photo after the first logical line of the question. The exact position of the picture in Word does not choose where it displays.
 
 In this example, insert the actual picture in Word after the `additional_resource:` paragraph, before the answer.
@@ -101,8 +101,9 @@ question_author: ავტორი
 4. Count the marked photo questions and embedded body pictures. Check that they match one to one and in order. If inspecting the package directly, each embedded image used by a question should resolve via `word/_rels/document.xml.rels` to a file under `word/media/`.
 5. Deliver the validated `.docx` and report any unresolved items separately. Upload only when explicitly requested.
 
-## 6. Upload and verify
+## 6. Preview, submit for approval, and verify
 
-Sign in, open the upload page, select the finished file, and submit it. Open the imported tournament to verify its title, authors, date, question count, answers, sources, and pictures. Check that double questions remained single records.
-
-An upload can create the tournament and some questions before a later record fails. If an upload fails, check for a partial tournament before retrying. The owner should review and remove a failed import before submitting a corrected file under the same title.
+1. Sign in, open the upload page, select the finished file, and open the preview. This creates a private draft.
+2. Check the title, authors, date, and question count. Review the prompts, answers, sources, and photos on their assigned questions. Edit any individual question in the preview before submitting.
+3. Send the packet for approval. It stays private until a superadmin approves and publishes it. The upload page lists the packet's current status and any rejection reason. Superadmins are notified by email and manage pending packets from the admin page. A superadmin who uploads their own packet can publish it directly from the preview.
+4. After publication, open the public tournament and check the result. Ask the superadmin to remove any incorrect published packet before resubmitting it under the same tournament title.

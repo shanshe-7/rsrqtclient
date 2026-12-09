@@ -18,13 +18,14 @@
 
   onMount(() => {
     lightMode = document.documentElement.dataset.theme === "light";
+    if ($authStore.isAuthenticated) authStore.refreshRole().catch(() => {});
   });
 
   function toggleTheme() {
     lightMode = !lightMode;
     const theme = lightMode ? "light" : "dark";
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = lightMode ? "#5a1727" : "#1a1216";
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", lightMode ? "#5a1727" : "#1a1216");
     try {
       localStorage.setItem("theme", theme);
     } catch {
@@ -55,11 +56,14 @@
         {/if}
       </button>
     </div>
-    <nav aria-label="მთავარი ნავიგაცია" class="grid w-full grid-cols-3 gap-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2">
+    <nav aria-label="მთავარი ნავიგაცია" class:grid-cols-2={$authStore.user?.role === "superadmin"} class:grid-cols-3={$authStore.user?.role !== "superadmin"} class="grid w-full gap-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2">
       <a href="/" class="site-button !px-2 hover:bg-muted sm:!px-4" aria-current={currentPath === "/" ? "page" : undefined}>ტურნირები</a>
       <a href="/upload-file" class="site-button !px-2 hover:bg-muted sm:!px-4" aria-current={currentPath === "/upload-file" ? "page" : undefined}>
         <Upload size={16} aria-hidden="true" class="hidden sm:block" /> ატვირთვა
       </a>
+      {#if $authStore.user?.role === "superadmin"}
+        <a href="/admin" class="site-button !px-2 hover:bg-muted sm:!px-4" aria-current={currentPath === "/admin" ? "page" : undefined}>ადმინისტრირება</a>
+      {/if}
       {#if $authStore.isAuthenticated}
         <button onclick={authStore.logout} class="site-button border !px-2 hover:bg-muted sm:!px-4">გამოსვლა</button>
       {:else}

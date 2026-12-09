@@ -4,13 +4,11 @@
   import DeleteIcon from "#lib/components/delete/Delete.svelte";
   import Dialog from "#lib/components/dialog/Dialog.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
-  import { getAuthState } from "#lib/auth/index.js";
+  import { authStore } from "#lib/auth/index.js";
   import { api } from "#lib/api/index.js";
   import { addToast } from "#lib/components/toast/Toast.svelte";
   import { goto } from "$app/navigation";
   import { PUBLIC_BASE_URL } from "$app/env/public";
-
-  const { user } = getAuthState();
 
   export let tournament;
   let open = false;
@@ -52,7 +50,7 @@
     </div>
     <ArrowRight size={18} class="shrink-0 text-[var(--link)]" aria-hidden="true" />
   </a>
-  {#if user?.id === Number(tournament?.uploader_id)}
+  {#if $authStore.user?.role === "superadmin"}
     <Dialog bind:open title="ტურნირის წაშლა">
       <span slot="trigger">
         <DeleteIcon size={20} cursorState={"pointer"} />

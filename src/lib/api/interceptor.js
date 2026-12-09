@@ -55,6 +55,6 @@ export const fetchWithInterceptor = async (url, options = {}) => {
 
     return res;
   } catch (error) {
-    Promise.reject(error);
+    throw error;
   }
 };

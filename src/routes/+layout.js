@@ -3,7 +3,7 @@ import { browser } from "$app/env";
 import { goto } from "$app/navigation";
 import { redirect } from "@sveltejs/kit";
 
-const protectedRoutes = ["/upload-file", "/instruction"];
+const protectedRoutes = ["/upload-file", "/instruction", "/admin"];
 const authRoutes = ["/login", "/forgot-password"];
 
 export const load = ({ url }) => {
@@ -23,7 +23,7 @@ export const load = ({ url }) => {
     }
 
     if (isProtectedRoute && !isAuthenticated) {
-      goto(`/login?redirect=${url.pathname}`);
+      goto(`/login?${new URLSearchParams({ redirect: url.pathname + url.search })}`);
       return {};
     }
   }

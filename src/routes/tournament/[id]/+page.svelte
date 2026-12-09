@@ -1,5 +1,7 @@
 <script>
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
+  import CalendarDays from "@lucide/svelte/icons/calendar-days";
+  import Users from "@lucide/svelte/icons/users";
   import Pagination from "#lib/components/pagination/pagination.svelte";
   import Question from "./Question.svelte";
   import { Checkbox } from "#lib/components/ui/checkbox/index.js";
@@ -20,14 +22,28 @@
     <ArrowLeft size={17} aria-hidden="true" /> ტურნირები
   </a>
   <h1 class="page-title max-w-3xl">{tournament?.name ?? "ტურნირი"}</h1>
-  <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-    {#if tournament?.authors?.length}
-      <p>ავტორები: {tournament.authors.join(", ")}</p>
-    {/if}
-    {#if tournament?.date}
-      <time datetime={tournament.date.slice(0, 10)}>{tournament.date.slice(0, 10)}</time>
-    {/if}
-  </div>
+  {#if tournament?.authors?.length || tournament?.date}
+    <dl class="panel divide-y divide-border sm:flex sm:divide-x sm:divide-y-0">
+      {#if tournament?.authors?.length}
+        <div class="min-w-0 flex-1 px-4 py-3 sm:px-5">
+          <dt class="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+            <Users size={16} aria-hidden="true" /> ავტორები
+          </dt>
+          <dd class="mt-1 break-words font-medium">{tournament.authors.join(", ")}</dd>
+        </div>
+      {/if}
+      {#if tournament?.date}
+        <div class="shrink-0 px-4 py-3 sm:px-5">
+          <dt class="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+            <CalendarDays size={16} aria-hidden="true" /> ჩატარების თარიღი
+          </dt>
+          <dd class="mt-1 font-semibold tabular-nums">
+            <time datetime={tournament.date.slice(0, 10)}>{tournament.date.slice(0, 10)}</time>
+          </dd>
+        </div>
+      {/if}
+    </dl>
+  {/if}
 </header>
 
 <div class="grid items-start gap-5 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">

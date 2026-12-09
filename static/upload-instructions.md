@@ -1,65 +1,108 @@
-ტურნირის შესახებ ინფორმაცია უნდა იყოს შემდეგი ფორმატის:
+# Convert a Word question packet for Questions Archive
 
-**tour_name:** სახელი
+Turn an existing tournament packet into a new **Word Document (.docx)** that the uploader at [rsrquestions.com](https://rsrquestions.com/) can import. Use one tournament per file. Preserve the source language, names, wording, and citations. Field markers are always written in English. This guide follows the [Georgian upload instructions](https://rsrquestions.com/instruction) and accounts for how the current parser reads Word documents.
 
-**tour_author:** ავტორი1, ავტორი2, ავტორი3
+## 1. Extract the source content
 
-**tour_date:** 2024-03-10 (ამ ფორმატით - YYYY-MM-DD - წელი - თვე - დღე)
+1. Work from a copy. Read the questions in document order, including images, hyperlinks, tables, and notes that belong to a question. Open or convert legacy `.doc` files in a Word-compatible application before extracting their content.
+2. Identify the tournament name, tournament authors, and exact date. Keep tournament credits separate from individual question credits.
+3. For each question capture its number, prompt, official answer, accepted variants, comment, sources, authors, and any handout. Preserve the original numbering and order. Treat a double question (Georgian **დუპლეტი**) as one numbered record.
+4. Leave tester credits and decorative elements out of the upload copy. Keep relevant handout text with its question.
+5. Ask about missing or ambiguous answers, dates, credits, and photo assignments. Do not invent them, infer an exact date from a year, or assume the tournament authors wrote every question. Report unresolved items separately from the Word file.
 
-\* - ამ ეტაპზე სამწუხაროდ ვერ მოხერხდა ტესტერების შესახებ ინორმაციის დამატება. გთხოვთ ეს ინფორმაცია ამოიღოთ ფაილიდან.\
-\* - ასევე განსაკუთრებული ყურადღება მიაქციეთ იმას, რომ ქივორდები როგორიც არის მაგალითად (tour_name:) სწორად იყოს. არ გამოგრჩეთ ორწერტილი.\
-\* - ავტორების სია გამოყავით მძიმით (,).\
-\* - ტურნირის ჩატარების თარიღის ფორმატი უნდა იყოს ისე როგორც მაგალითშია.\
-\* - თანმიმდევრობა მნიშვნელოვანია - უნდა იყოს ჯერ ტურნირის სახელი, შემდეგ ავტორები, და ბოლოს თარიღი.
-კითხვა უნდა იყოს შემდეგი ფორმატის:
+## 2. Write the tournament header
 
-**tour_question: 1.** შეკითხვის ძირითადი ნაწილი
+Start with these three fields in order, one Word paragraph per field. Use the actual title, authors, and date. The example values are illustrative.
 
-\* - ეს ნაწილია აუცილებალია - ქივორდი, შემდეგ ორწერტილი, კითხვის ნომერი, წერტილი.\
-\* - თუ კითხვას აქვს დასარიგებელი მასალა და ეს მასალა არის ფოტო. გთხოვთ მასალას წინ მიუწეროთ ეს ქივორდი - **additional_resource:** (ტექსტური ტიპის მასალაზე ეს ქივორდი არ არის საჭირო).\
-\* - თუ გინდათ რომ კითხვის რაღაც ნაწილი დაიწყოს ახალი ხაზიდან (მაგალითად ლექსია და გინდათ ხაზები გამოყოფილი იყოს) იმ ნაწილს რომლის ახალი ხაზიდან დაწყებაც გინდათ წინ დაუსწერეთ ეს - **\n**\
-\* - დუპლეტისა და მასალიანი კითხვის მაგალითები იხილეთ ქვემოთ
+~~~text
+tour_name: თბილისის ჩემპიონატი
+tour_author: ნინო მაისურაძე, გიორგი ლომიძე
+tour_date: 2025-12-14
+~~~
 
-**question_answer:** პასუხი
+- `tour_name:` takes the complete tournament title. The platform rejects a title that already exists.
+- `tour_author:` takes the names separated by ordinary ASCII commas.
+- `tour_date:` takes a real calendar date in `YYYY-MM-DD` format, with two digits for the month and day. Start the first question immediately after the header. Any text between the date and the first question marker becomes part of the date value.
 
-\* - თუ კითხვას აქვს ჩათვლაც, ჩათვლის ნაწილიც ქივოდის შემდეგ უნდა მოდიოდეს
+## 3. Write one five-field block per question
 
-**question_comment:** კომენტარი
+Use these markers in the exact order shown. Repeat the entire block for the next question.
 
-\* - გთხოვთ აუცილებლად მიუთითეთ კომენტარის ნაწილი. თუ კითხვას კომენტარი არ აქვს, question_comment: ეს ნაწილი დატოვეთ მხოლოდ.
+~~~text
+tour_question: 1. კითხვის ტექსტი
+question_answer: პასუხი
+question_comment:
+question_source: წყაროს დასახელება \n https://example.org/source
+question_author: ნინო მაისურაძე, გიორგი ლომიძე
+~~~
 
-**question_source:** წყაროების სია
+| Field | Instructions |
+| --- | --- |
+| `tour_question:` | Put a positive integer in ASCII digits immediately before a period, then a space and the prompt. For example, `tour_question: 12. Text`. Write the number explicitly and use it only once per tournament. |
+| `question_answer:` | Put the official answer here. Add accepted alternatives using `ჩათვლა:` as explained below. |
+| `question_comment:` | Put the explanation here. When there is no comment, keep the marker and leave its value empty. |
+| `question_source:` | Retain citations and full URLs. For a hyperlink shown as friendly text, extract its destination and write the bare URL on its own logical line. Separate sources with literal `\n` and omit list numbering. Keep the marker even when the source provides no citation. |
+| `question_author:` | Credit the actual question authors, separated by ASCII commas. Keep this field before the next question marker. |
 
-\* - რამდენიმე მნიშვნელოვანი შენიშვნა წყაროებთან დაკავშირებით:\
-\* - თუ წყარო არის ლინკი და არა ტექსტი, მიუთითეთ პირდაპირ ლინკი და არა მაგალითი "წყარო", ან "ბმული".\
-\* - არ დანომროთ წყაროები. წყაროები ერთმანეთისგან გამოყავით ამ სიმბოლოთი. **\n**\
-\* - წყაროს მაგალითი: question_source: ირაკლი მახარაძე „დიადი მუნჯი“ \n [https://www.live.ge/fexburti/pirveli-mertskhlis-alegoria/](https://www.live.ge/fexburti/pirveli-mertskhlis-alegoria/)
+Use the exact lowercase markers and ASCII colons. The parser matches these strings anywhere in the document body. A repeated marker, a pasted copy of this guide, or a reserved marker quoted within a question can split a record or mix up its fields. Flag such source content for review before declaring the file ready.
 
-**question_author:** ავტორების სია
+### Line breaks and accepted answers
 
-\* - ავტორების სია გამოყავით მძიმით (,).\
-აუცილებლად მიუთითეთ ავტორ(ებ)ი
+Write `\n` as **two literal characters**, a backslash and lowercase `n`, for a display line break inside a prompt, answer, or sources. A Word paragraph is useful for separating fields, but its break does not produce a display line break in those fields. The comment field does not use this display convention.
 
-შეკითხვის მაგალითი:
+Write `ჩათვლა:` after the official answer and before the first literal `\n` in that answer. The reader looks for the marker only on the first logical answer line.
 
-tour_question: 12. ერთი წიგნის გმირი სკოლაში შესვლას ენთუზიაზმით არ ხვდება და ამბობს, რომ სკოლაში შესვლით იწყება იქსი. ერთი წყაროს თანახმად “იქსის” ადაპტაციით 1960-იან წლებში სტენლი კუბრიკი იყო დაინტერესებული. ყურადღება, შეკითხვა: დაასახელეთ იქსი ორი სიტყვით.\
-question_answer: ბავშვობის დასასრული.\
-question_comment: პერსონაჟის თქმით სკოლაში შესვლით უდარდელი ბავშვობა მთავრდება. სტენლი კუბრიკი 1960-იან წლებში არტურ კლარკის ნაწარმოების “ბავშვობის დასასულის” ადაპტაციას აპირებდა, თუმცა საბოლოოდ რეჟისორმა კლარკის სხვა ნაწარმოებზე შეაჩერა არჩევანი.\
-question_source: “ჩემი წუთისოფელი” - ვახუშტი კოტეტიშვილი \n [https://en.wikipedia.org/wiki/Childhood%27s_End#cite_note-Baxter-27](https://en.wikipedia.org/wiki/Childhood%27s_End#cite_note-Baxter-27)\
-question_author: შანშე ქენქაძე.
-დუპლეტის მაგალითი:
+~~~text
+question_answer: ოფიციალური პასუხი. ჩათვლა: დასაშვები ვარიანტი \n პასუხის დამატებითი ხაზი
+~~~
 
-tour_question: 13. დუპლეტი: \n\
-1\. პირველი კითხვა \n\
-2\. მეორე კითხვა.\
-question_answer: 1. პასუხი1 2. პასუხი2\
-question_comment: კომენტარი\
-question_source: წყარო\
+### Double question
+
+Keep both prompts inside one question field and both responses inside one answer field. The outer number is the archive question number. The inner numbers are ordinary text.
+
+~~~text
+tour_question: 13. დუპლეტი: \n 1. პირველი კითხვა \n 2. მეორე კითხვა.
+question_answer: 1. პირველი პასუხი \n 2. მეორე პასუხი
+question_comment: კომენტარი
+question_source: წყარო
 question_author: ავტორი
-მასალიანი შეკითხვის მაგალითი:
+~~~
 
-tour_question: 14. . დასარიგებელი მასალა: \n additional_resource: [ფოტო] \n შეკითხვის ძირითადი ნაწილი\
-question_answer: პასუხი\
-question_comment: კომენტარი\
-question_source: წყარო\
+### Questions with handouts
+
+- **Text handout:** Include the text inside the prompt and use literal `\n` to separate it. Omit `additional_resource:` for text-only material.
+- **Photo handout:** Put `additional_resource:` in the question block before `question_answer:`. Insert one real embedded image in the Word body with that question, preferably as an inline picture. A URL, path, image description, or the printed placeholder `[ფოტო]` cannot substitute for the image.
+- The importer pairs marked questions with embedded pictures in document order. Include one picture per marked question, remove unrelated pictures such as logos, and check that the picture sequence matches the question sequence. If a question needs several pictures, get approval for how to combine or handle them before upload.
+- The reader renders the photo after the first logical line of the question. The exact position of the picture in Word does not choose where it displays.
+
+In this example, insert the actual picture in Word after the `additional_resource:` paragraph, before the answer.
+
+~~~text
+tour_question: 14. დასარიგებელი მასალა: \n შეკითხვის ძირითადი ნაწილი
+additional_resource:
+question_answer: პასუხი
+question_comment: კომენტარი
+question_source: წყარო
 question_author: ავტორი
+~~~
+
+## 4. Generate the .docx
+
+- Save a genuine OOXML Word document at or below **10 MiB (10,485,760 bytes)**. The upload page mentions `.doc`, but the backend opens the file as a ZIP package and reads `word/document.xml`. Renaming a legacy Word file or a text file does not convert it.
+- Use ordinary paragraphs in the main body. Move necessary source content from tables, headers, footers, text boxes, or other structures into the appropriate field. Use explicit numbers rather than Word's automatic numbering.
+- When generating programmatically, keep each field in one plain Word run where practical. The parser trims each XML text node before joining it. Splitting a sentence across differently formatted runs can remove spaces around styled words.
+- Keep this guide, Markdown fences, and agent notes out of the Word file.
+
+## 5. Validate before handing it over
+
+1. Reopen the output in Word or another Word-compatible reader and verify that the Georgian text, punctuation, URLs, and photos survived saving.
+2. Confirm the three header markers occur once each in order. Check for one complete five-field block per original question, with unique question numbers and no repeats or omissions.
+3. Compare the prompts, answers, comments, sources, and credits against the original. Check that the date field contains only the date, the author lists use ASCII commas, and display breaks use literal `\n`.
+4. Count the marked photo questions and embedded body pictures. Check that they match one to one and in order. If inspecting the package directly, each embedded image used by a question should resolve via `word/_rels/document.xml.rels` to a file under `word/media/`.
+5. Deliver the validated `.docx` and report any unresolved items separately. Upload only when explicitly requested.
+
+## 6. Upload and verify
+
+Sign in, open the upload page, select the finished file, and submit it. Open the imported tournament to verify its title, authors, date, question count, answers, sources, and pictures. Check that double questions remained single records.
+
+An upload can create the tournament and some questions before a later record fails. If an upload fails, check for a partial tournament before retrying. The owner should review and remove a failed import before submitting a corrected file under the same title.

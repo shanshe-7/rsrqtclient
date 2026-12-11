@@ -26,7 +26,15 @@ tour_date: 2025-12-14
 
 ## 3. Write one five-field block per question
 
-Use these markers in the exact order shown. Repeat the entire block for the next question.
+Write each marker once per question and in this exact order, even if the source document uses a different order:
+
+1. `tour_question:`
+2. `question_answer:`
+3. `question_comment:`
+4. `question_source:`
+5. `question_author:`
+
+Start each field on its own Word paragraph. Keep all five markers when a value is blank. Move any early author credit to the last field, after the comment and sources. Start the next `tour_question:` only after the current `question_author:`.
 
 ~~~text
 tour_question: 1. კითხვის ტექსტი
@@ -42,9 +50,21 @@ question_author: ნინო მაისურაძე, გიორგი �
 | `question_answer:` | Put the official answer here. Add accepted alternatives using `ჩათვლა:` as explained below. |
 | `question_comment:` | Put the explanation here. When there is no comment, keep the marker and leave its value empty. |
 | `question_source:` | Retain citations and full URLs. For a hyperlink shown as friendly text, extract its destination and write the bare URL on its own logical line. Separate sources with literal `\n` and omit list numbering. Keep the marker even when the source provides no citation. |
-| `question_author:` | Credit the actual question authors, separated by ASCII commas. Use `n/a` when no question author is provided. Keep this field before the next question marker. |
+| `question_author:` | Credit the actual question authors, separated by ASCII commas. Use `n/a` when no question author is provided. This is always the last field of the block. |
 
 Use the exact lowercase markers and ASCII colons. The parser matches these strings anywhere in the document body. A repeated marker, a pasted copy of this guide, or a reserved marker quoted within a question can split a record or mix up its fields. Flag such source content for review before declaring the file ready.
+
+For example, if the original places the author before the comment, move the entire author line to the end:
+
+~~~text
+tour_question: 1. კოსტა გავრასის ფილმში ოფიცერ გერშტეინს ამის გაკეთების შემდეგ იღლია გამოერღვევა. ყურადღება, შეკითხვა: რის გაკეთებაზეა საუბარი?
+question_answer: არიული მისალმების. ჩათვლა: აზრობრივად.
+question_comment: გახმაურებული ფილმის „ამინ“ მოქმედება ნაცისტურ გერმანიაში ხდება, ოფიცერი გერშტეინი კი შესაბამისად ნაცისტი სამხედროა. შეკითხვა პირველი იყო, რაც დამატებით მინიშნებას წარმოადგენდა.
+question_source: კ/ფ „ამინ“.
+question_author: ანტონ ვაჭარაძე
+~~~
+
+If the importer reports `Check the number and field order in question block 1`, check the first question in the file. The block number refers to its position in the file. Check for a positive number followed by a period and all five markers in the order above.
 
 ### Line breaks and accepted answers
 
@@ -102,7 +122,7 @@ question_author: ავტორი
 ## 5. Validate before handing it over
 
 1. Reopen the output in Word or another Word-compatible reader and verify that the Georgian text, punctuation, URLs, and photos survived saving.
-2. Confirm the three header markers occur once each in order. Check for one complete five-field block per original question, with unique question numbers and no repeats or omissions.
+2. Confirm the three header markers occur once each in order. Check for one complete five-field block per original question, with the five markers in exact order, unique question numbers, and no repeated or omitted markers.
 3. Compare the prompts, answers, comments, sources, and credits against the original. Check that the date field contains only the date, the author lists use ASCII commas, and display breaks use literal `\n`.
 4. Count the marked photo questions and embedded body pictures. Check that they match one to one and in order. If inspecting the package directly, each embedded image used by a question should resolve via `word/_rels/document.xml.rels` to a file under `word/media/`.
 5. Deliver the validated `.docx` and report any unresolved items separately. Upload only when explicitly requested.

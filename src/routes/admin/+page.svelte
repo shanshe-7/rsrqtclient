@@ -7,6 +7,8 @@
   import { authStore } from "#lib/auth/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import * as Dialog from "#lib/components/ui/dialog/index.js";
+  import { addToast } from "#lib/components/toast/Toast.svelte";
+  import SiteAccess from "./SiteAccess.svelte";
   import Question from "../tournament/[id]/Question.svelte";
 
   type Pending = { id: number; name: string; submitter: string };
@@ -25,7 +27,8 @@
   let checking = $state(true);
   let queue = $state<Pending[]>([]);
   let selected = $state<Review | null>(null);
-  let busy = $state(false);
+  let pendingAction = $state("");
+  const busy = $derived(pendingAction !== "");
   let message = $state("");
   let error = $state("");
   let failures = $state<Failure[]>([]);
@@ -39,9 +42,9 @@
       : "მოქმედება ვერ შესრულდა. განაახლეთ მოთხოვნების სია და სცადეთ ხელახლა.";
   }
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<void>, label = "load") {
     if (busy) return;
-    busy = true;
+    pendingAction = label;
     error = "";
     message = "";
     failures = [];
@@ -50,7 +53,7 @@
     } catch (problem) {
       error = errorMessage(problem);
     } finally {
-      busy = false;
+      pendingAction = "";
     }
   }
 
@@ -84,12 +87,10 @@
     void run(async () => {
       const id = selected?.id;
       if (!id) return;
-      await api.post(endpoint + "/" + id + "/publish", undefined);
-      selected = null;
-      queue = queue.filter((item) => item.id !== id);
-      message = "ტურნირი გამოქვეყნებულია.";
-      await refresh();
-    });
+      const result = await api.post(endpoint + "/" + id + "/publish", undefined);
+      addToast("ტურნირი გამოქვეყნებულია.");
+      await goto("/tournament/" + result.tournament_id);
+    }, "approve");
   }
 
   function reject(event: SubmitEvent) {
@@ -104,7 +105,7 @@
       queue = queue.filter((item) => item.id !== id);
       message = "მოთხოვნა უარყოფილია.";
       await refresh();
-    });
+    }, "reject");
   }
 
   function approveAll() {
@@ -112,9 +113,14 @@
       const result = await api.post(endpoint + "/publish-all", undefined);
       confirmAll = false;
       message = "გამოქვეყნდა: " + result.published;
-      failures = result.failures;
+      failures = result.failures ?? [];
+      if (result.published > 0 && failures.length === 0) {
+        addToast(message);
+        await goto("/");
+        return;
+      }
       await refresh();
-    });
+    }, "approveAll");
   }
 
   function preview(question: ReviewQuestion) {
@@ -136,6 +142,7 @@
   <p role="status">იტვირთება…</p>
 {:else if allowed}
   <div class="mx-auto grid max-w-4xl gap-5">
+    <SiteAccess />
     <section class="panel grid gap-4 p-5 sm:p-7">
       <h1 class="page-title">ტურნირების განხილვა</h1>
       <div class="flex flex-wrap gap-2">
@@ -179,7 +186,7 @@
         {/each}
         {#if selected.status === "pending"}
           <div class="flex flex-wrap gap-2">
-            <Button disabled={busy} onclick={approve}>დადასტურება და გამოქვეყნება</Button>
+            <Button disabled={busy} aria-busy={pendingAction === "approve"} onclick={approve}>{pendingAction === "approve" ? "ქვეყნდება…" : "დადასტურება და გამოქვეყნება"}</Button>
             <Button variant="outline" disabled={busy} onclick={() => (confirmReject = true)}>უარყოფა</Button>
           </div>
         {/if}
@@ -193,7 +200,7 @@
         {#if error}<p role="alert" class="text-destructive">{error}</p>{/if}
         <div class="flex flex-wrap gap-2">
           <Button variant="outline" disabled={busy} onclick={() => (confirmAll = false)}>გაუქმება</Button>
-          <Button disabled={busy} onclick={approveAll}>ყველას გამოქვეყნება</Button>
+          <Button disabled={busy} aria-busy={pendingAction === "approveAll"} onclick={approveAll}>{pendingAction === "approveAll" ? "ქვეყნდება…" : "ყველას გამოქვეყნება"}</Button>
         </div>
       </Dialog.Content>
     </Dialog.Root>
@@ -208,7 +215,7 @@
           {#if error}<p role="alert" class="text-destructive">{error}</p>{/if}
           <div class="flex flex-wrap gap-2">
             <Button type="button" variant="outline" disabled={busy} onclick={() => (confirmReject = false)}>გაუქმება</Button>
-            <Button type="submit" variant="destructive" disabled={busy}>უარყოფა</Button>
+            <Button type="submit" variant="destructive" disabled={busy} aria-busy={pendingAction === "reject"}>{pendingAction === "reject" ? "მოთხოვნა მუშავდება…" : "უარყოფა"}</Button>
           </div>
         </form>
       </Dialog.Content>

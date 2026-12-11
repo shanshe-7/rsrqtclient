@@ -29,6 +29,7 @@
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (isSubmitting) return;
 
     const validationResult = formSchema.safeParse($formData);
 
@@ -52,7 +53,8 @@
         authStore.login({ user, token });
         const redirectUrl = page.url.searchParams.get("redirect") || "/";
 
-        goto(redirectUrl);
+        addToast("წარმატებით შეხვედით.");
+        await goto(redirectUrl);
       } catch (error) {
         addToast(error?.error || error?.statusText, "error");
         console.error("error", error);
@@ -97,7 +99,7 @@
     >
   </Form.Field>
 
-  <Form.Button class="mt-2 w-fit" type="submit" disabled={isSubmitting}>
+  <Form.Button class="mt-2 w-fit" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
     {#if isSubmitting}
       შესვლა...
     {:else}

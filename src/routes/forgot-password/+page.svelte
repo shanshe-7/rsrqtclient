@@ -25,6 +25,7 @@
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (isSubmitting) return;
 
     const validationResult = formSchema.safeParse($formData);
 
@@ -73,7 +74,7 @@
       >
     </Form.Field>
 
-    <Form.Button class="mt-2 w-fit" type="submit" disabled={isSubmitting}>
+    <Form.Button class="mt-2 w-fit" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
       {#if isSubmitting}
         გაგზავნა...
       {:else}

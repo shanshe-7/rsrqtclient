@@ -1,5 +1,8 @@
 <script>
   import BookOpen from "@lucide/svelte/icons/book-open";
+  import Menu from "@lucide/svelte/icons/menu";
+  import X from "@lucide/svelte/icons/x";
+  import { afterNavigate } from "$app/navigation";
   import Moon from "@lucide/svelte/icons/moon";
   import Sun from "@lucide/svelte/icons/sun";
   import { onMount } from "svelte";
@@ -13,6 +16,11 @@
 
   const { children } = $props();
   const currentPath = $derived(page.url.pathname);
+
+  let menuOpen = $state(false);
+  let menuButton;
+
+  afterNavigate(() => { menuOpen = false; });
 
   let lightMode = $state(true);
 
@@ -34,9 +42,15 @@
   }
 </script>
 
+<svelte:window onkeydown={(event) => {
+  if (event.key === "Escape" && menuOpen) {
+    menuOpen = false;
+    menuButton?.focus();
+  }
+}} />
 <a href="#content" class="skip-link">შინაარსზე გადასვლა</a>
 <header class="site-header border-b">
-  <div class="site-width flex min-h-[4.75rem] flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3">
+  <div class="site-width flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 sm:gap-x-5 sm:py-3">
     <div class="flex items-center gap-2">
       <a href="/" aria-label="მთავარი გვერდი" class="header-logo grid size-11 shrink-0 place-items-center rounded-md">
         <BookOpen size={20} aria-hidden="true" />
@@ -56,18 +70,29 @@
         {/if}
       </button>
     </div>
-    <nav aria-label="მთავარი ნავიგაცია" class:grid-cols-2={$authStore.user?.role === "superadmin"} class:grid-cols-3={$authStore.user?.role !== "superadmin"} class="grid w-full gap-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2">
-      <a href="/" class="site-button !px-2 hover:bg-muted sm:!px-4" aria-current={currentPath === "/" ? "page" : undefined}>ტურნირები</a>
-      <a href="/upload-file" class="site-button !px-2 hover:bg-muted sm:!px-4" aria-current={currentPath === "/upload-file" ? "page" : undefined}>
+    <button
+      bind:this={menuButton}
+      type="button"
+      class="site-button border !px-3 sm:hidden"
+      aria-controls="main-navigation"
+      aria-expanded={menuOpen}
+      onclick={() => (menuOpen = !menuOpen)}
+    >
+      {#if menuOpen}<X size={20} aria-hidden="true" />{:else}<Menu size={20} aria-hidden="true" />{/if}
+      მენიუ
+    </button>
+    <nav id="main-navigation" aria-label="მთავარი ნავიგაცია" class:hidden={!menuOpen} class="w-full gap-1 border-t pt-2 max-sm:[&>.site-button]:justify-start sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2 sm:border-0 sm:pt-0" class:grid={menuOpen}>
+      <a href="/" class="site-button !px-3 hover:bg-muted sm:!px-4" aria-current={currentPath === "/" ? "page" : undefined}>ტურნირები</a>
+      <a href="/upload-file" class="site-button !px-3 hover:bg-muted sm:!px-4" aria-current={currentPath === "/upload-file" ? "page" : undefined}>
         <Upload size={16} aria-hidden="true" class="hidden sm:block" /> ატვირთვა
       </a>
       {#if $authStore.user?.role === "superadmin"}
-        <a href="/admin" class="site-button !px-2 hover:bg-muted sm:!px-4" aria-current={currentPath === "/admin" ? "page" : undefined}>ადმინისტრირება</a>
+        <a href="/admin" class="site-button !px-3 hover:bg-muted sm:!px-4" aria-current={currentPath === "/admin" ? "page" : undefined}>ადმინისტრირება</a>
       {/if}
       {#if $authStore.isAuthenticated}
-        <button onclick={authStore.logout} class="site-button border !px-2 hover:bg-muted sm:!px-4">გამოსვლა</button>
+        <button onclick={() => { authStore.logout(); menuOpen = false; }} class="site-button border !px-3 hover:bg-muted sm:!px-4">გამოსვლა</button>
       {:else}
-        <a href="/login" class="site-button border !px-2 hover:bg-muted sm:!px-4" aria-current={currentPath === "/login" ? "page" : undefined}>
+        <a href="/login" class="site-button border !px-3 hover:bg-muted sm:!px-4" aria-current={currentPath === "/login" ? "page" : undefined}>
           <LogIn size={16} aria-hidden="true" class="hidden sm:block" /> შესვლა
         </a>
       {/if}

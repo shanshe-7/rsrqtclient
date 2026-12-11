@@ -25,27 +25,33 @@
 
   export let errors = {};
   let isSubmitting = false;
+  let confirmPassword = "";
+  let passwordMismatch = false;
 
   const { form: formData, errors: formErrors } = form;
 
   async function handleSubmit(event) {
     event.preventDefault();
 
+    if (isSubmitting) return;
+    passwordMismatch = $formData.password !== confirmPassword;
+
     const validationResult = formSchema.safeParse($formData);
 
     if (!validationResult.success) {
       errors = z.flattenError(validationResult.error).fieldErrors;
-    } else {
+    } else if (!passwordMismatch) {
       try {
         errors = {};
         isSubmitting = true;
         const data = await publicApi.post(
           PUBLIC_BASE_URL + "/public/register",
-          $formData
+          validationResult.data
         );
         localStorage.setItem("token", data.token);
         authStore.login({ user: data.user, token: data.token });
-        goto("/");
+        addToast("რეგისტრაცია წარმატებით დასრულდა.");
+        await goto("/");
       } catch (error) {
         addToast(error?.error || error?.statusText, "error");
         console.error("error", error);
@@ -91,6 +97,8 @@
         <Form.Label>პასვორდი</Form.Label>
         <Input
           type="password"
+          autocomplete="new-password"
+          on:input={() => (passwordMismatch = false)}
           required
           {...attrs}
           bind:value={$formData.password}
@@ -104,7 +112,24 @@
     >
   </Form.Field>
 
-  <Form.Button class="mt-2 w-fit" type="submit" disabled={isSubmitting}>
+  <div class="grid gap-2">
+    <label for="confirm-password" class="text-sm font-medium">პაროლის დადასტურება</label>
+    <Input
+      id="confirm-password"
+      type="password"
+      autocomplete="new-password"
+      required
+      bind:value={confirmPassword}
+      aria-invalid={passwordMismatch}
+      aria-describedby={passwordMismatch ? "confirm-password-error" : undefined}
+      on:input={() => (passwordMismatch = false)}
+    />
+    {#if passwordMismatch}
+      <p id="confirm-password-error" class="text-sm text-destructive" role="alert">პაროლები ერთმანეთს არ ემთხვევა.</p>
+    {/if}
+  </div>
+
+  <Form.Button class="mt-2 w-fit" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
     {#if isSubmitting}
       რეგისტრაცია...
     {:else}

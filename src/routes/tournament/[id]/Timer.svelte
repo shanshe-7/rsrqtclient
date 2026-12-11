@@ -81,7 +81,7 @@
 <svelte:document onvisibilitychange={update} />
 
 <div
-  class="page-enter flex w-full flex-col items-center"
+  class="page-enter grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 lg:flex lg:flex-col"
   class:running
   style:--run-duration={`${runDuration}ms`}
   style:--start-offset={1 - runDuration / duration}
@@ -89,7 +89,7 @@
 >
   <audio src="/alarm.mp3" preload="auto" bind:this={audio}></audio>
 
-  <svg viewBox="-50 -50 100 100" class="h-36 w-full max-w-36" role="img" aria-label={`დარჩენილი დრო: ${seconds} წმ`}>
+  <svg viewBox="-50 -50 100 100" class="row-span-2 size-[4.5rem] lg:size-36" role="img" aria-label={`დარჩენილი დრო: ${seconds} წმ`}>
     <g fill="none" stroke-width="3">
       <circle stroke="var(--timer-track)" class="timer-track" r="46" />
       <path
@@ -111,13 +111,13 @@
     </text>
   </svg>
 
-  <div class="grid h-5 place-items-center text-xs font-semibold text-foreground" role="status">
+  <div class="grid h-5 place-items-center self-end text-xs font-semibold text-foreground lg:self-center" role="status">
     {#if completed}
       <span class="timer-finished">დრო ამოიწურა</span>
     {/if}
   </div>
 
-  <div class="mt-2 flex flex-wrap justify-center gap-2">
+  <div class="flex flex-wrap justify-center gap-1 self-start lg:mt-2 lg:gap-2 lg:self-center">
     <button
       type="button"
       class="timer-control site-button min-w-11 bg-primary !p-2 hover:bg-accent"

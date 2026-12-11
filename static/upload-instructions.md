@@ -8,7 +8,7 @@ Turn an existing tournament packet into a new **Word Document (.docx)** that the
 2. Identify the tournament name, tournament authors, and exact date. Keep tournament credits separate from individual question credits.
 3. For each question capture its number, prompt, official answer, accepted variants, comment, sources, authors, and any handout. Preserve the original numbering and order. Treat a double question (Georgian **დუპლეტი**) as one numbered record.
 4. Leave tester credits and decorative elements out of the upload copy. Keep relevant handout text with its question.
-5. Ask about missing or ambiguous answers, dates, credits, and photo assignments. Do not invent them, infer an exact date from a year, or assume the tournament authors wrote every question. Report unresolved items separately from the Word file.
+5. Ask about missing or ambiguous answers, dates, tournament credits, and photo assignments. Use `n/a` when question author credits are unavailable. Do not invent them, infer an exact date from a year, or assume the tournament authors wrote every question. Report unresolved items separately from the Word file.
 
 ## 2. Write the tournament header
 
@@ -42,7 +42,7 @@ question_author: ნინო მაისურაძე, გიორგი �
 | `question_answer:` | Put the official answer here. Add accepted alternatives using `ჩათვლა:` as explained below. |
 | `question_comment:` | Put the explanation here. When there is no comment, keep the marker and leave its value empty. |
 | `question_source:` | Retain citations and full URLs. For a hyperlink shown as friendly text, extract its destination and write the bare URL on its own logical line. Separate sources with literal `\n` and omit list numbering. Keep the marker even when the source provides no citation. |
-| `question_author:` | Credit the actual question authors, separated by ASCII commas. Keep this field before the next question marker. |
+| `question_author:` | Credit the actual question authors, separated by ASCII commas. Use `n/a` when no question author is provided. Keep this field before the next question marker. |
 
 Use the exact lowercase markers and ASCII colons. The parser matches these strings anywhere in the document body. A repeated marker, a pasted copy of this guide, or a reserved marker quoted within a question can split a record or mix up its fields. Flag such source content for review before declaring the file ready.
 
@@ -70,12 +70,18 @@ question_author: ავტორი
 
 ### Questions with handouts
 
-- **Text handout:** Include the text inside the prompt and use literal `\n` to separate it. Omit `additional_resource:` for text-only material.
+- **Text handout:** Include the handout inside the prompt, after `დასარიგებელი მასალა:` and before the question text. Put one pair of square brackets around the handout text only, with a space inside each bracket for newly formatted handouts (for example, `[ Switzzzerland ]`). If the original handout is already enclosed in square brackets, preserve it exactly, including its spacing, and do not add another pair. Use literal `\n` to separate the label, handout, and question text. Omit `additional_resource:` for text-only material.
 - **Photo handout:** Put `additional_resource:` in the question block before `question_answer:`. Insert one real embedded image in the Word body with that question, preferably as an inline picture. A URL, path, image description, or the printed placeholder `[ფოტო]` cannot substitute for the image.
 - The importer matches each embedded picture to the question block containing it. Include one picture per marked question and remove unrelated pictures such as logos, especially inside question blocks. If a question needs several pictures, get approval for how to combine or handle them before upload.
 - The reader renders the photo after the first logical line of the question. The exact position of the picture in Word does not choose where it displays.
 
-In this example, insert the actual picture in Word after the `additional_resource:` paragraph, before the answer.
+Example of a text handout in the `tour_question:` field:
+
+```text
+tour_question: 14. დასარიგებელი მასალა: \n [ Switzzzerland ] \n შვეიცარიის უშფოთველ გარემოს ჯორჯ ელიოტი ადარებდა… \n დაასრულეთ წინადადება სიტყვით, რომელშიც სამი ერთნაირი ხმოვანია
+```
+
+In the photo example below, insert the actual picture in Word after the `additional_resource:` paragraph, before the answer.
 
 ~~~text
 tour_question: 14. დასარიგებელი მასალა: \n შეკითხვის ძირითადი ნაწილი

@@ -1,8 +1,10 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
+  import { goto } from "$app/navigation";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
   import Clock from "@lucide/svelte/icons/clock";
   import FileText from "@lucide/svelte/icons/file-text";
+  import Pencil from "@lucide/svelte/icons/pencil";
   import Trash2 from "@lucide/svelte/icons/trash-2";
   import Upload from "@lucide/svelte/icons/upload";
   import * as Dialog from "#lib/components/ui/dialog/index.js";
@@ -10,6 +12,7 @@
   import { api } from "#lib/api/index.js";
   import { authStore } from "#lib/auth/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
+  import { addToast } from "#lib/components/toast/Toast.svelte";
   import Question from "../tournament/[id]/Question.svelte";
 
   const endpoint = PUBLIC_BASE_URL + "/protected";
@@ -47,14 +50,19 @@
   let dragging = $state(false);
   let selected = $state<Submission | null>(null);
   let own = $state<SubmissionSummary[]>([]);
-  let busy = $state(false);
+  let pendingAction = $state("");
+  const busy = $derived(pendingAction !== "");
   let directPublish = $state(false);
   let error = $state("");
   let notice = $state("");
   let deleting = $state<SubmissionSummary | null>(null);
   let deleteOpen = $state(false);
   let fileInput: HTMLInputElement;
-  let editing = $state<number | null>(null);
+  let questionEdit = $state<PacketQuestion | null>(null);
+  let editorOpen = $state(false);
+  let editAuthors = $state("");
+  let editError = $state("");
+  let editTrigger: HTMLButtonElement | null = null;
   let authorText = $state("");
 
   const inputClass = "mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-foreground";
@@ -64,9 +72,9 @@
     own = await api.get(endpoint + "/submissions");
   }
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<void>, label = "load") {
     if (busy) return;
-    busy = true;
+    pendingAction = label;
     error = "";
     notice = "";
     try {
@@ -76,7 +84,7 @@
         ? problem.error
         : "მოქმედება ვერ შესრულდა. სცადეთ ხელახლა.";
     } finally {
-      busy = false;
+      pendingAction = "";
     }
   }
 
@@ -91,7 +99,7 @@
     deleteOpen = false;
     selected = submission;
     authorText = submission.packet.authors.join(", ");
-    editing = null;
+    editorOpen = false;
   }
 
   function chooseFile(files: FileList | null) {
@@ -138,8 +146,9 @@
       const form = new FormData();
       form.append("file", file);
       select(await api.postNonJson(endpoint + "/file", form));
+      notice = "ფაილი დამუშავდა. მონახაზი მზადაა გადასახედად.";
       await refreshLists();
-    });
+    }, "parse");
   }
 
   function open(id: number) {
@@ -176,10 +185,15 @@
       draft.packet.authors = packet.authors;
       draft.status = result.status;
       draft.tournament_id = result.tournament_id;
-      editing = null;
-      notice = directPublish ? "ტურნირი გამოქვეყნებულია." : "ტურნირი გაგზავნილია ადმინისტრატორთან განსახილველად.";
+      editorOpen = false;
+      if (directPublish) {
+        addToast("ტურნირი გამოქვეყნებულია.");
+        await goto("/tournament/" + result.tournament_id);
+        return;
+      }
+      notice = "ტურნირი გაგზავნილია ადმინისტრატორთან განსახილველად.";
       await refreshLists();
-    });
+    }, "submit");
   }
 
   function restoreUpload(id: number) {
@@ -201,13 +215,47 @@
       deleting = null;
       if (selected?.id === item.id) {
         selected = null;
-        editing = null;
+        editorOpen = false;
       }
       own = own.filter((upload) => upload.id !== item.id);
       notice = "ატვირთვა წაიშალა.";
       await tick();
       fileInput?.focus();
     });
+  }
+
+  function editQuestion(question: PacketQuestion, event: MouseEvent) {
+    editTrigger = event.currentTarget as HTMLButtonElement;
+    questionEdit = {
+      ...question,
+      body: question.body.replaceAll("\\n", "\n"),
+      answer: question.answer.replaceAll("\\n", "\n"),
+      source: question.source.replaceAll("\\n", "\n"),
+    };
+    editAuthors = question.authors.join(", ");
+    editError = "";
+    editorOpen = true;
+  }
+
+  function applyQuestion(event: SubmitEvent) {
+    event.preventDefault();
+    if (!questionEdit || !selected || !editable(selected.status)) return;
+    const { id, number, body, answer } = questionEdit;
+    const authors = splitNames(editAuthors);
+    if (!body.trim() || !answer.trim()) {
+      editError = "მიუთითეთ კითხვის ტექსტი და პასუხი.";
+      return;
+    }
+    if (selected.packet.questions.some((question) => question.id !== id && question.number === number)) {
+      editError = "ეს ნომერი უკვე გამოყენებულია.";
+      return;
+    }
+    const updatedQuestion = { ...questionEdit, authors: authors.length ? authors : ["n/a"] };
+    selected.packet.questions = selected.packet.questions.map((question) =>
+      question.id === id ? updatedQuestion : question
+    );
+    editorOpen = false;
+    addToast("კითხვის ცვლილებები გამოყენებულია.");
   }
 
   function preview(question: PacketQuestion) {
@@ -265,7 +313,7 @@
           <span id="upload-file-hint" class="text-sm text-muted-foreground">ერთი .docx ფაილი, მაქსიმუმ 10 მბ</span>
         </span>
       </label>
-      <Button type="submit" class="w-fit" disabled={busy}>ფაილის გადახედვა</Button>
+      <Button type="submit" class="w-fit" disabled={busy} aria-busy={pendingAction === "parse"}>{pendingAction === "parse" ? "ფაილი მუშავდება…" : "ფაილის გადახედვა"}</Button>
     </form>
   </section>
 
@@ -319,8 +367,9 @@
 
       <form class="grid gap-5" onsubmit={submit}>
         {#if editable(selected.status)}
-          <div class="grid gap-3">
-            <label>ტურნირის სახელი<input class={inputClass} required maxlength="255" bind:value={selected.packet.name} /></label>
+          <div class="grid gap-3 rounded-lg border border-border bg-muted/30 p-4 sm:grid-cols-2">
+            <h3 class="font-semibold sm:col-span-2">ტურნირის მონაცემები</h3>
+            <label class="sm:col-span-2">ტურნირის სახელი<input class={inputClass} required maxlength="255" bind:value={selected.packet.name} /></label>
             <label>ჩატარების თარიღი<input class={inputClass} required type="date" bind:value={selected.packet.date} /></label>
             <label>ავტორები (მძიმით გამოყოფილი)<input class={inputClass} required bind:value={authorText} /></label>
           </div>
@@ -328,7 +377,7 @@
           <p>{selected.packet.authors.join(", ")} · <time datetime={selected.packet.date}>{selected.packet.date}</time></p>
         {/if}
 
-        {#each selected.packet.questions as question, index (question.id)}
+        {#each selected.packet.questions as question (question.id)}
           <div class="grid gap-2">
             <Question question={preview(question)} />
             {#if editable(selected.status)}
@@ -336,32 +385,53 @@
                 type="button"
                 variant="outline"
                 class="w-fit"
-                aria-expanded={editing === index}
-                onclick={() => (editing = editing === index ? null : index)}
-              >{editing === index ? "რედაქტირების დახურვა" : "კითხვის რედაქტირება"} · {question.number}</Button>
-              {#if editing === index}
-                <fieldset class="grid min-w-0 gap-3 rounded-md border border-input p-3">
-                  <legend class="px-2 font-semibold">კითხვა {question.number}</legend>
-                  <label>ნომერი<input class={inputClass} type="number" min="1" max="2147483647" required bind:value={question.number} /></label>
-                  <label>კითხვის ტექსტი<textarea class={inputClass} rows="4" required bind:value={question.body}></textarea></label>
-                  <label>პასუხი<textarea class={inputClass} rows="2" required bind:value={question.answer}></textarea></label>
-                  <label>კომენტარი<textarea class={inputClass} rows="2" bind:value={question.comment}></textarea></label>
-                  <label>წყარო<textarea class={inputClass} rows="2" bind:value={question.source}></textarea></label>
-                  <label>ავტორები (მძიმით გამოყოფილი)
-                    <input class={inputClass} required value={question.authors.join(", ")} onchange={(event) => (question.authors = splitNames(event.currentTarget.value))} />
-                  </label>
-                </fieldset>
-              {/if}
+                aria-label={"კითხვის რედაქტირება " + question.number}
+                onclick={(event) => editQuestion(question, event)}
+              ><Pencil size={16} aria-hidden="true" /> კითხვის რედაქტირება</Button>
             {/if}
           </div>
         {/each}
         {#if editable(selected.status)}
-          <Button type="submit" class="w-fit" disabled={busy}>{directPublish ? "გამოქვეყნება" : "განხილვაზე გაგზავნა"}</Button>
+          <Button type="submit" class="w-fit" disabled={busy} aria-busy={pendingAction === "submit"}>
+            {#if directPublish}{pendingAction === "submit" ? "ქვეყნდება…" : "გამოქვეყნება"}
+            {:else}{pendingAction === "submit" ? "იგზავნება…" : "განხილვაზე გაგზავნა"}{/if}
+          </Button>
 
         {/if}
       </form>
     </section>
   {/if}
+
+  <Dialog.Root bind:open={editorOpen}>
+    <Dialog.Content class="max-h-[90dvh] overflow-y-auto sm:max-w-2xl" onCloseAutoFocus={(event) => {
+      event.preventDefault();
+      editTrigger?.focus();
+    }}>
+      {#if questionEdit}
+        <Dialog.Title class="flex items-center gap-2 pr-10">
+          <Pencil size={18} aria-hidden="true" /> კითხვის რედაქტირება
+        </Dialog.Title>
+        <Dialog.Description>გამოყენებული ცვლილებები გადახედვაში გამოჩნდება და ტურნირის გაგზავნისას შეინახება.</Dialog.Description>
+        <form class="grid min-w-0 gap-4" onsubmit={applyQuestion}>
+          <div class="grid gap-3 sm:grid-cols-[7rem_minmax(0,1fr)]">
+            <label class="text-sm font-semibold">ნომერი<input class={inputClass} type="number" min="1" max="2147483647" required bind:value={questionEdit.number} /></label>
+            <label class="text-sm font-semibold">ავტორები (მძიმით გამოყოფილი)<input class={inputClass} placeholder="n/a" bind:value={editAuthors} /></label>
+          </div>
+          <label class="text-sm font-semibold">კითხვის ტექსტი<textarea class={inputClass} rows="4" required bind:value={questionEdit.body}></textarea></label>
+          <label class="text-sm font-semibold">პასუხი<textarea class={inputClass} rows="2" required bind:value={questionEdit.answer}></textarea></label>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="text-sm font-semibold">კომენტარი<textarea class={inputClass} rows="2" bind:value={questionEdit.comment}></textarea></label>
+            <label class="text-sm font-semibold">წყარო<textarea class={inputClass} rows="2" bind:value={questionEdit.source}></textarea></label>
+          </div>
+          {#if editError}<p role="alert" class="text-sm text-destructive">{editError}</p>{/if}
+          <div class="flex flex-wrap justify-end gap-2 border-t pt-4">
+            <Button type="button" variant="outline" onclick={() => (editorOpen = false)}>გაუქმება</Button>
+            <Button type="submit">ცვლილებების გამოყენება</Button>
+          </div>
+        </form>
+      {/if}
+    </Dialog.Content>
+  </Dialog.Root>
 
   <Dialog.Root bind:open={deleteOpen}>
     <Dialog.Content>

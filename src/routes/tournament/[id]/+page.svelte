@@ -47,7 +47,7 @@
 </header>
 
 <div class="grid items-start gap-5 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
-  <aside aria-label="კითხვის პარამეტრები" class="panel p-3 lg:sticky lg:top-6">
+  <aside aria-label="კითხვის პარამეტრები" class="panel z-20 p-3 lg:sticky lg:top-6" class:sticky={showTimer} class:top-2={showTimer}>
     <div class="flex flex-wrap gap-x-5 lg:grid lg:gap-1">
       <label for="terms" class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 text-sm font-semibold">
         <Checkbox id="terms" checked={showAnswer} onCheckedChange={(value) => (showAnswer = value)} />

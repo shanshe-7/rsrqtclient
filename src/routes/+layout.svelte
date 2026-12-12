@@ -2,7 +2,8 @@
   import BookOpen from "@lucide/svelte/icons/book-open";
   import Menu from "@lucide/svelte/icons/menu";
   import X from "@lucide/svelte/icons/x";
-  import { afterNavigate } from "$app/navigation";
+  import Search from "@lucide/svelte/icons/search";
+  import { afterNavigate, goto } from "$app/navigation";
   import Moon from "@lucide/svelte/icons/moon";
   import Sun from "@lucide/svelte/icons/sun";
   import { onMount } from "svelte";
@@ -19,6 +20,18 @@
 
   let menuOpen = $state(false);
   let menuButton;
+  let searchTerm = $state("");
+  const trimmedSearch = $derived(searchTerm.trim());
+  const canSearch = $derived([...trimmedSearch].length >= 3 && [...trimmedSearch].length <= 120);
+
+  $effect(() => {
+    searchTerm = currentPath === "/search" ? page.url.searchParams.get("q") ?? "" : "";
+  });
+
+  function search(event) {
+    event.preventDefault();
+    if (canSearch) goto("/search?" + new URLSearchParams({ q: trimmedSearch }));
+  }
 
   afterNavigate(() => { menuOpen = false; });
 
@@ -81,7 +94,32 @@
       {#if menuOpen}<X size={20} aria-hidden="true" />{:else}<Menu size={20} aria-hidden="true" />{/if}
       მენიუ
     </button>
-    <nav id="main-navigation" aria-label="მთავარი ნავიგაცია" class:hidden={!menuOpen} class="w-full gap-1 border-t pt-2 max-sm:[&>.site-button]:justify-start sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2 sm:border-0 sm:pt-0" class:grid={menuOpen}>
+    <form
+      action="/search"
+      method="GET"
+      role="search"
+      class="order-2 flex min-w-0 basis-full items-center gap-1 rounded-lg border bg-white/10 p-1 focus-within:ring-2 focus-within:ring-[hsl(var(--ring))] lg:order-none lg:max-w-sm lg:flex-1"
+      onsubmit={search}
+    >
+      <label for="header-search" class="sr-only">კითხვების ძიება</label>
+      <input
+        id="header-search"
+        name="q"
+        type="search"
+        class="min-h-11 min-w-0 flex-1 rounded-md bg-transparent px-3 text-base text-white placeholder:text-white/80 focus-visible:outline-none"
+        placeholder="მოძებნე კითხვა"
+        aria-describedby="header-search-hint"
+        bind:value={searchTerm}
+      />
+      <span id="header-search-hint" class="sr-only">შეიყვანეთ 3-დან 120-მდე სიმბოლო.</span>
+      <button
+        type="submit"
+        class="site-button min-w-11 border bg-white/10 !p-2 disabled:cursor-not-allowed disabled:opacity-50"
+        aria-label="ძიება"
+        disabled={!canSearch}
+      ><Search size={21} aria-hidden="true" /></button>
+    </form>
+    <nav id="main-navigation" aria-label="მთავარი ნავიგაცია" class:hidden={!menuOpen} class="order-3 w-full gap-1 border-t pt-2 lg:order-none max-sm:[&>.site-button]:justify-start sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2 sm:border-0 sm:pt-0" class:grid={menuOpen}>
       <a href="/" class="site-button !px-3 hover:bg-muted sm:!px-4" aria-current={currentPath === "/" ? "page" : undefined}>ტურნირები</a>
       <a href="/upload-file" class="site-button !px-3 hover:bg-muted sm:!px-4" aria-current={currentPath === "/upload-file" ? "page" : undefined}>
         <Upload size={16} aria-hidden="true" class="hidden sm:block" /> ატვირთვა

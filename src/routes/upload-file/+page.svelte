@@ -47,7 +47,22 @@
     packet: { name: string; date: string; authors: string[]; questions: PacketQuestion[] };
   };
 
-  let file = $state<File | null>(null);
+  const maxBatchSize = 5;
+  const maxFileBytes = 10 * 1024 * 1024;
+  type Failure = { name: string; message: string };
+  let files = $state<File[]>([]);
+  let fileFailures = $state<Failure[]>([]);
+  let sendFailures = $state<Failure[]>([]);
+  let processed = $state(0);
+  let uploadsOpen = $state(false);
+  let latestBatchIds = $state<number[]>([]);
+  let checkedIds = $state<number[]>([]);
+  const workingDrafts = new Map<number, { draft: Submission; authors: string }>();
+  const selectable = $derived(own.filter((item) => editable(item.status)));
+  const selectAllIds = $derived(
+    (latestBatchIds.length ? selectable.filter((item) => latestBatchIds.includes(item.id)) : selectable)
+      .slice(0, maxBatchSize).map((item) => item.id)
+  );
   let dragging = $state(false);
   let selected = $state<Submission | null>(null);
   let own = $state<SubmissionSummary[]>([]);
@@ -71,6 +86,13 @@
 
   async function refreshLists() {
     own = await api.get(endpoint + "/submissions");
+    checkedIds = checkedIds.filter((id) => own.some((item) => item.id === id && editable(item.status)));
+  }
+
+  function errorMessage(problem: unknown) {
+    return problem && typeof problem === "object" && "error" in problem && typeof problem.error === "string"
+      ? problem.error
+      : "მოქმედება ვერ შესრულდა. სცადეთ ხელახლა.";
   }
 
   async function run(action: () => Promise<void>, label = "load") {
@@ -81,9 +103,7 @@
     try {
       await action();
     } catch (problem) {
-      error = problem && typeof problem === "object" && "error" in problem && typeof problem.error === "string"
-        ? problem.error
-        : "მოქმედება ვერ შესრულდა. სცადეთ ხელახლა.";
+      error = errorMessage(problem);
     } finally {
       pendingAction = "";
     }
@@ -96,25 +116,39 @@
     });
   });
 
-  function select(submission: Submission) {
+  function rememberSelectedDraft() {
+    if (selected && editable(selected.status)) {
+      workingDrafts.set(selected.id, { draft: selected, authors: authorText });
+    }
+  }
+
+  function select(submission: Submission, authors = submission.packet.authors.join(", ")) {
+    rememberSelectedDraft();
     deleteOpen = false;
     selected = submission;
-    authorText = submission.packet.authors.join(", ");
+    authorText = authors;
     editorOpen = false;
   }
 
-  function chooseFile(files: FileList | null) {
-    const candidate = files?.[0];
-    if (!candidate) return;
-    error = "";
-    if (files.length !== 1 || !candidate.name.toLowerCase().endsWith(".docx") || candidate.size > 10 * 1024 * 1024) {
-      error = "აირჩიეთ ერთი .docx ფაილი, მაქსიმუმ 10 მბ.";
-      file = null;
+  function chooseFiles(selection: FileList | null) {
+    if (!selection?.length) return;
+    if (selection.length > maxBatchSize) {
+      error = "ერთ ჯერზე აირჩიეთ მაქსიმუმ 5 ფაილი.";
       fileInput.value = "";
+      files = [];
       return;
     }
-    fileInput.files = files;
-    file = candidate;
+    error = "";
+    fileFailures = [];
+    files = Array.from(selection);
+  }
+
+  function toggleDraft(id: number, checked: boolean) {
+    checkedIds = checked ? [...checkedIds, id] : checkedIds.filter((value) => value !== id);
+  }
+
+  function toggleAll(checked: boolean) {
+    checkedIds = checked ? [...selectAllIds] : [];
   }
 
   function dragOver(event: DragEvent) {
@@ -134,29 +168,67 @@
   function dropFile(event: DragEvent) {
     event.preventDefault();
     dragging = false;
-    if (!busy) chooseFile(event.dataTransfer?.files ?? null);
+    if (!busy) chooseFiles(event.dataTransfer?.files ?? null);
   }
 
   async function parse(event: SubmitEvent) {
     event.preventDefault();
     await run(async () => {
-      if (!file || !file.name.toLowerCase().endsWith(".docx") || file.size > 10 * 1024 * 1024) {
-        error = "აირჩიეთ .docx ფაილი, მაქსიმუმ 10 მბ.";
-        return;
+      if (!files.length) return;
+      const batch = [...files];
+      fileFailures = [];
+      sendFailures = [];
+      processed = 0;
+      const results: (SubmissionSummary | undefined)[] = new Array(batch.length);
+      const failures: (Failure | undefined)[] = new Array(batch.length);
+      let next = 0;
+
+      async function uploadNext() {
+        while (next < batch.length) {
+          const index = next++;
+          const file = batch[index];
+          try {
+            if (!file.name.toLowerCase().endsWith(".docx") || !file.size || file.size > maxFileBytes) {
+              failures[index] = { name: file.name, message: "აირჩიეთ .docx ფაილი, მაქსიმუმ 10 მბ." };
+              continue;
+            }
+            const form = new FormData();
+            form.append("file", file);
+            const draft: Submission = await api.postNonJson(endpoint + "/file", form);
+            results[index] = { id: draft.id, status: draft.status, name: draft.packet.name, submitter: "" };
+            if (batch.length === 1) select(draft);
+          } catch (problem) {
+            failures[index] = { name: file.name, message: errorMessage(problem) };
+          } finally {
+            processed++;
+          }
+        }
       }
-      const form = new FormData();
-      form.append("file", file);
-      select(await api.postNonJson(endpoint + "/file", form));
-      notice = "ფაილი დამუშავდა. მონახაზი მზადაა გადასახედად.";
-      await refreshLists();
+
+      // Match the backend's two upload slots and keep each request independent.
+      await Promise.all([uploadNext(), uploadNext()]);
+      const successful = results.filter((item): item is SubmissionSummary => item !== undefined);
+      fileFailures = failures.filter((item): item is Failure => item !== undefined);
+      if (successful.length) {
+        latestBatchIds = successful.map((item) => item.id);
+        checkedIds = [];
+        own = [...successful, ...own.filter((item) => !latestBatchIds.includes(item.id))];
+        if (batch.length > 1) uploadsOpen = true;
+        notice = "გადასახედად მზადაა " + successful.length + " მონახაზი.";
+      }
+      files = [];
+      fileInput.value = "";
     }, "parse");
   }
 
   function open(id: number) {
+    if (selected?.id === id) return;
     run(async () => {
       const submission: Submission = await api.get(endpoint + "/submissions/" + id);
-      select(submission);
+      const cached = editable(submission.status) ? workingDrafts.get(id) : undefined;
+      select(cached?.draft ?? submission, cached?.authors);
       own = own.map((item) => item.id === id ? { ...item, status: submission.status } : item);
+      if (!editable(submission.status)) workingDrafts.delete(id);
     });
   }
 
@@ -168,24 +240,29 @@
     return fields;
   }
 
+  async function sendDraft(draft: Submission, authors: string[]) {
+    const { name, date, questions } = draft.packet;
+    const packet = { name: name.trim(), date, authors, questions: questions.map(formatQuestion) };
+    const action = directPublish ? "/publish-draft" : "/submit";
+    const result = await api.put(endpoint + "/submissions/" + draft.id + action, packet);
+    draft.packet.name = packet.name;
+    draft.packet.authors = packet.authors;
+    draft.status = result.status;
+    draft.tournament_id = result.tournament_id;
+    own = own.map((item) => item.id === draft.id
+      ? { ...item, name: packet.name, status: result.status, tournament_id: result.tournament_id }
+      : item);
+    checkedIds = checkedIds.filter((id) => id !== draft.id);
+    workingDrafts.delete(draft.id);
+    return result;
+  }
+
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     await run(async () => {
       const draft = selected;
       if (!draft || !editable(draft.status)) return;
-      const { name, date, questions } = draft.packet;
-      const packet = {
-        name: name.trim(),
-        date,
-        authors: splitNames(authorText),
-        questions: questions.map(formatQuestion),
-      };
-      const action = directPublish ? "/publish-draft" : "/submit";
-      const result = await api.put(endpoint + "/submissions/" + draft.id + action, packet);
-      draft.packet.name = packet.name;
-      draft.packet.authors = packet.authors;
-      draft.status = result.status;
-      draft.tournament_id = result.tournament_id;
+      const result = await sendDraft(draft, splitNames(authorText));
       editorOpen = false;
       if (directPublish) {
         addToast("ტურნირი გამოქვეყნებულია.");
@@ -193,8 +270,29 @@
         return;
       }
       notice = "ტურნირი გაგზავნილია ადმინისტრატორთან განსახილველად.";
-      await refreshLists();
     }, "submit");
+  }
+
+  function sendChecked() {
+    void run(async () => {
+      rememberSelectedDraft();
+      sendFailures = [];
+      let sent = 0;
+      for (const id of [...checkedIds]) {
+        const item = own.find((upload) => upload.id === id && editable(upload.status));
+        if (!item) continue;
+        try {
+          const cached = workingDrafts.get(id);
+          const draft: Submission = cached?.draft ?? await api.get(endpoint + "/submissions/" + id);
+          const authors = cached ? splitNames(cached.authors) : draft.packet.authors;
+          await sendDraft(draft, authors);
+          sent++;
+        } catch (problem) {
+          sendFailures.push({ name: item.name, message: errorMessage(problem) });
+        }
+      }
+      if (sent) notice = (directPublish ? "გამოქვეყნდა: " : "განხილვაზე გაიგზავნა: ") + sent;
+    }, "sendChecked");
   }
 
   function restoreUpload(id: number) {
@@ -219,6 +317,8 @@
         editorOpen = false;
       }
       own = own.filter((upload) => upload.id !== item.id);
+      checkedIds = checkedIds.filter((id) => id !== item.id);
+      workingDrafts.delete(item.id);
       notice = "ატვირთვა წაიშალა.";
       await tick();
       fileInput?.focus();
@@ -286,7 +386,7 @@
 <div class="mx-auto grid max-w-4xl gap-5">
   <section class="panel grid gap-4 p-5 sm:p-7">
     <h1 class="page-title">ტურნირის ატვირთვა</h1>
-    <p>{directPublish ? "აირჩიეთ .docx ფაილი, გადაამოწმეთ კითხვები და გამოაქვეყნეთ." : "აირჩიეთ .docx ფაილი, გადაამოწმეთ კითხვები და გაგზავნეთ განსახილველად."} <a class="site-link" href="/instruction">ატვირთვის ინსტრუქცია</a></p>
+    <p>{directPublish ? "აირჩიეთ .docx ფაილები, გადაამოწმეთ კითხვები და გამოაქვეყნეთ." : "აირჩიეთ .docx ფაილები, გადაამოწმეთ კითხვები და გაგზავნეთ განსახილველად."} <a class="site-link" href="/instruction">ატვირთვის ინსტრუქცია</a></p>
     <form class="grid gap-3" onsubmit={parse}>
       <label
         class="group grid min-h-40 cursor-pointer place-items-center gap-3 rounded-lg border-2 border-dashed border-input bg-muted px-4 py-6 text-center hover:bg-accent focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-4 focus-within:outline-ring sm:min-h-44"
@@ -299,22 +399,29 @@
           class="sr-only"
           type="file"
           accept=".docx"
-          required
+          multiple
           disabled={busy}
           bind:this={fileInput}
-          onchange={(event) => chooseFile(event.currentTarget.files)}
-          aria-label="Word-ის ფაილის არჩევა"
+          onchange={(event) => chooseFiles(event.currentTarget.files)}
+          aria-label="Word-ის ფაილების არჩევა"
           aria-describedby="upload-file-hint"
         />
         <span class="grid size-11 place-items-center rounded-md bg-secondary" aria-hidden="true">
           <Upload size={22} />
         </span>
         <span class="grid min-w-0 gap-1">
-          <span class="break-all font-semibold">{file ? file.name : "ჩააგდეთ ფაილი ან დააწკაპუნეთ ასარჩევად"}</span>
-          <span id="upload-file-hint" class="text-sm text-muted-foreground">ერთი .docx ფაილი, მაქსიმუმ 10 მბ</span>
+          <span class="break-all font-semibold">ჩააგდეთ ფაილები ან დააწკაპუნეთ ასარჩევად</span>
+          <span id="upload-file-hint" class="text-sm text-muted-foreground">მაქსიმუმ 5 .docx ფაილი, თითოეული მაქსიმუმ 10 მბ</span>
         </span>
       </label>
-      <Button type="submit" class="w-fit" disabled={busy} aria-busy={pendingAction === "parse"}>{pendingAction === "parse" ? "ფაილი მუშავდება…" : "ფაილის გადახედვა"}</Button>
+      {#if files.length}
+        <ul class="grid gap-1 break-all text-sm" aria-label="არჩეული ფაილები">
+          {#each files as file}<li>{file.name}</li>{/each}
+        </ul>
+      {/if}
+      <Button type="submit" class="w-fit" disabled={busy || !files.length} aria-busy={pendingAction === "parse"}>
+        {pendingAction === "parse" ? `მუშავდება… ${processed}/${files.length}` : "ფაილების გადახედვა"}
+      </Button>
     </form>
   </section>
 
@@ -322,16 +429,46 @@
     <p class="panel border-input p-4 text-destructive" role="alert">{error}</p>
   {/if}
   <div role="status" class:sr-only={!notice}>{notice}</div>
+  {#if fileFailures.length || sendFailures.length}
+    <section class="panel grid gap-2 p-5" aria-labelledby="batch-errors-title" role="alert">
+      <h2 id="batch-errors-title" class="font-semibold text-destructive">ზოგი ფაილი ვერ დამუშავდა</h2>
+      <ul class="grid gap-2 break-words">
+        {#each [...fileFailures, ...sendFailures] as failure}
+          <li><strong>{failure.name}</strong> · {failure.message}</li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
 
   {#if own.length}
-    <details class="panel group">
+    <details class="panel group" bind:open={uploadsOpen}>
       <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-5 py-4 text-lg font-bold hover:bg-muted/30 sm:px-7 [&::-webkit-details-marker]:hidden">
         ჩემი ატვირთვები
         <ChevronDown size={20} class="shrink-0 motion-safe:transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>
+      {#if selectable.length}
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3 sm:px-7">
+          {#if selectAllIds.length}
+            <label class="flex min-h-11 items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" class="size-4" checked={selectAllIds.length === checkedIds.length && selectAllIds.every((id) => checkedIds.includes(id))} disabled={busy} onchange={(event) => toggleAll(event.currentTarget.checked)} />
+              {latestBatchIds.length ? "ბოლო ატვირთული მონახაზების არჩევა" : "ყველას არჩევა (მაქს. 5)"}
+            </label>
+          {/if}
+          <Button type="button" disabled={busy || !checkedIds.length} aria-busy={pendingAction === "sendChecked"} onclick={sendChecked}>
+            {pendingAction === "sendChecked" ? "მუშავდება…" : directPublish ? "არჩეულის გამოქვეყნება" : "არჩეულის განხილვაზე გაგზავნა"} ({checkedIds.length})
+          </Button>
+        </div>
+      {/if}
       <ul class="divide-y divide-border border-t border-border px-5 py-2 sm:px-7">
         {#each own as item (item.id)}
           <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+            {#if editable(item.status)}
+              <label class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md hover:bg-muted">
+                <input type="checkbox" class="size-4" checked={checkedIds.includes(item.id)} disabled={busy || (!checkedIds.includes(item.id) && checkedIds.length >= maxBatchSize)}
+                  onchange={(event) => toggleDraft(item.id, event.currentTarget.checked)} />
+                <span class="sr-only">არჩევა: {item.name}</span>
+              </label>
+            {/if}
             <Button variant="outline" class="min-w-0 max-w-full !whitespace-normal text-left" disabled={busy} onclick={() => open(item.id)}>{item.name}</Button>
             <div class="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
               {@render statusBadge(item.status)}

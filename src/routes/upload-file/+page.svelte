@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import { goto } from "$app/navigation";
+  import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
   import Clock from "@lucide/svelte/icons/clock";
   import FileText from "@lucide/svelte/icons/file-text";
@@ -323,32 +324,33 @@
   <div role="status" class:sr-only={!notice}>{notice}</div>
 
   {#if own.length}
-    <section class="panel grid gap-4 p-5 sm:p-7">
-      {#if own.length}
-        <h2 class="text-lg font-bold">ჩემი ატვირთვები</h2>
-        <ul class="divide-y divide-border">
-          {#each own as item (item.id)}
-            <li class="flex flex-wrap items-center justify-between gap-2 py-2">
-              <Button variant="outline" class="min-w-0 max-w-full !whitespace-normal text-left" disabled={busy} onclick={() => open(item.id)}>{item.name}</Button>
-              <div class="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
-                {@render statusBadge(item.status)}
-                {#if item.status === "deleted"}
-                  <Button variant="outline" disabled={busy} onclick={() => restoreUpload(item.id)}>მონახაზად აღდგენა</Button>
-                {:else if item.status !== "published"}
-                  <Button
-                    variant="outline"
-                    class="text-destructive"
-                    aria-label={"წაშლა: " + item.name}
-                    disabled={busy}
-                    onclick={() => { deleting = item; deleteOpen = true; }}
-                  >წაშლა</Button>
-                {/if}
-              </div>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-    </section>
+    <details class="panel group">
+      <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-5 py-4 text-lg font-bold hover:bg-muted/30 sm:px-7 [&::-webkit-details-marker]:hidden">
+        ჩემი ატვირთვები
+        <ChevronDown size={20} class="shrink-0 motion-safe:transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <ul class="divide-y divide-border border-t border-border px-5 py-2 sm:px-7">
+        {#each own as item (item.id)}
+          <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+            <Button variant="outline" class="min-w-0 max-w-full !whitespace-normal text-left" disabled={busy} onclick={() => open(item.id)}>{item.name}</Button>
+            <div class="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+              {@render statusBadge(item.status)}
+              {#if item.status === "deleted"}
+                <Button variant="outline" disabled={busy} onclick={() => restoreUpload(item.id)}>მონახაზად აღდგენა</Button>
+              {:else if item.status !== "published"}
+                <Button
+                  variant="outline"
+                  class="text-destructive"
+                  aria-label={"წაშლა: " + item.name}
+                  disabled={busy}
+                  onclick={() => { deleting = item; deleteOpen = true; }}
+                >წაშლა</Button>
+              {/if}
+            </div>
+          </li>
+        {/each}
+      </ul>
+    </details>
   {/if}
 
   {#if selected}

@@ -6,6 +6,8 @@
 
   let { data } = $props();
 
+  const pageCount = $derived(data.results ? Math.ceil(data.results.total / data.results.per_page) : 0);
+
   const matchedFields = {
     answer: "პასუხი",
     body: "კითხვის ტექსტი",
@@ -13,6 +15,10 @@
     source: "წყარო",
   };
 </script>
+
+{#snippet pageLinks(label)}
+  <Pagination count={data.results.total} perPage={data.results.per_page} pageNumber={data.page} {label} />
+{/snippet}
 
 <svelte:head>
   <title>ძიება · კითხვების არქივი</title>
@@ -42,6 +48,14 @@
       <a class="site-link" href={"/search?" + new URLSearchParams({ q: data.query })}>პირველ გვერდზე გადასვლა</a>
     </div>
   {:else}
+    {#if pageCount > 1}
+      <div class="panel grid gap-2 p-3 text-center">
+        <p class="text-sm text-muted-foreground">
+          გვერდი {data.page} / {pageCount} · შედეგები {(data.page - 1) * data.results.per_page + 1}–{(data.page - 1) * data.results.per_page + data.results.questions.length}
+        </p>
+        {@render pageLinks("შედეგების გვერდები — სიის ზემოთ")}
+      </div>
+    {/if}
     <ul class="grid gap-5" aria-label="ნაპოვნი კითხვები">
       {#each data.results.questions as question (question.id)}
         <li class="grid min-w-0 gap-2">
@@ -58,10 +72,8 @@
         </li>
       {/each}
     </ul>
-    {#if data.results.total > data.results.per_page}
-      {#key data.page}
-        <Pagination count={data.results.total} perPage={data.results.per_page} />
-      {/key}
+    {#if pageCount > 1}
+      {@render pageLinks("შედეგების გვერდები — სიის ქვემოთ")}
     {/if}
   {/if}
 </div>

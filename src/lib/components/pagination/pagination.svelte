@@ -3,8 +3,8 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
 
-  let { prevText = "წინა", nextText = "შემდეგი", count = 100, perPage = 20 } = $props();
-  const currentPage = $derived(Number(page.url.searchParams.get("page")) || 1);
+  let { prevText = "წინა", nextText = "შემდეგი", count = 100, perPage = 20, pageNumber = undefined, label = undefined } = $props();
+  const currentPage = $derived(pageNumber ?? (Number(page.url.searchParams.get("page")) || 1));
 
   function handlePageClick(page) {
     const url = new URL(window.location.href);
@@ -21,10 +21,11 @@
   {count}
   {perPage}
   page={currentPage}
+  aria-label={label}
   onPageChange={handlePageClick}
 >
   {#snippet children({ pages })}
-    <Pagination.Content>
+    <Pagination.Content class="flex-wrap justify-center">
       <Pagination.Item>
         <Pagination.PrevButton>{prevText}</Pagination.PrevButton>
       </Pagination.Item>

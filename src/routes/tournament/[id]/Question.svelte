@@ -76,9 +76,9 @@
             <p><strong>კომენტარი:</strong> {@render highlight(question.comment)}</p>
           {/if}
           {#if question.source}
-            <div>
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <p class="font-semibold">წყარო:</p>
-              <ol class="list-decimal ps-5">
+              <ol role="list" class="flex min-w-0 list-inside list-decimal flex-wrap gap-x-4 gap-y-1">
                 {#each question.source.split("\\n") as line}
                   <li>
                     {#if isLink(line)}

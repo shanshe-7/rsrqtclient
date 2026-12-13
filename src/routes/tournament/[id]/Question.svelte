@@ -82,7 +82,7 @@
                 {#each question.source.split("\\n") as line}
                   <li>
                     {#if isLink(line)}
-                      <a class="site-link" href={line.trim()} target="_blank" rel="noreferrer nofollow">{@render highlight(line.trim())}</a>
+                      <a class="site-link" href={line.trim()} target="_blank" rel="noreferrer nofollow">{#if searchPattern && line.search(searchPattern) !== -1}<mark class="search-match">ბმული</mark>{:else}ბმული{/if}</a>
                     {:else}
                       {@render highlight(line)}
                     {/if}

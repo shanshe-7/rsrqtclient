@@ -553,7 +553,7 @@
         <Dialog.Description>გამოყენებული ცვლილებები გადახედვაში გამოჩნდება და ტურნირის გაგზავნისას შეინახება.</Dialog.Description>
         <form class="grid min-w-0 gap-4" onsubmit={applyQuestion}>
           <div class="grid gap-3 sm:grid-cols-[7rem_minmax(0,1fr)]">
-            <label class="text-sm font-semibold">ნომერი<input class={inputClass} type="number" min="1" max="2147483647" required bind:value={questionEdit.number} /></label>
+            <label class="text-sm font-semibold">ნომერი<input class={inputClass} type="number" min="0" max="2147483647" required bind:value={questionEdit.number} /></label>
             <label class="text-sm font-semibold">ავტორები (მძიმით გამოყოფილი)<input class={inputClass} placeholder="n/a" bind:value={editAuthors} /></label>
           </div>
           <label class="text-sm font-semibold">კითხვის ტექსტი<textarea class={inputClass} rows="4" required bind:value={questionEdit.body}></textarea></label>

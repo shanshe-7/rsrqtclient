@@ -46,7 +46,7 @@ question_author: ნინო მაისურაძე, გიორგი �
 
 | Field | Instructions |
 | --- | --- |
-| `tour_question:` | Put a positive integer in ASCII digits immediately before a period, then a space and the prompt. For example, `tour_question: 12. Text`. Write the number explicitly and use it only once per tournament. |
+| `tour_question:` | Put a non-negative integer in ASCII digits immediately before a period, then a space and the prompt. Preserve question 0 when the original packet starts with a warm-up, using `tour_question: 0. Warm-up text`. Keep the following question numbers as written. Negative numbers are invalid. Write each number explicitly and use it only once per tournament. |
 | `question_answer:` | Put the official answer here. Add accepted alternatives using `ჩათვლა:` as explained below. |
 | `question_comment:` | Put the explanation here. When there is no comment, keep the marker and leave its value empty. |
 | `question_source:` | Retain citations and full URLs. For a hyperlink shown as friendly text, extract its destination and write the bare URL on its own logical line. Separate sources with literal `\n` and omit list numbering. Keep the marker even when the source provides no citation. |
@@ -64,7 +64,7 @@ question_source: კ/ფ „ამინ“.
 question_author: ანტონ ვაჭარაძე
 ~~~
 
-If the importer reports `Check the number and field order in question block 1`, check the first question in the file. The block number refers to its position in the file. Check for a positive number followed by a period and all five markers in the order above.
+If the importer reports `Check the number and field order in question block 1`, check the first question in the file. The block number refers to its position in the file. Check for a number of 0 or higher followed by a period and all five markers in the order above.
 
 ### Line breaks and accepted answers
 

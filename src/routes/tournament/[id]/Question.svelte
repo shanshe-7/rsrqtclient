@@ -15,12 +15,6 @@
   $: searchPattern = literalPattern(searchTerm);
 
   $: localHidden = isHidden;
-  $: files = question.files ?? [];
-  $: body = question.body ?? "";
-  // Word stores the brackets as text and the picture as a separate attachment.
-  $: imageMarker = files.length ? /\[(?:\s|\\n)*\]/u.exec(body) : null;
-  $: beforeImage = imageMarker ? body.slice(0, imageMarker.index).trimEnd() : body;
-  $: afterImage = imageMarker ? body.slice(imageMarker.index + imageMarker[0].length).trimStart() : "";
   $: answerId = `answer-${question.id}`;
   $: answerLines = question.answer?.split("\\n") ?? [];
   $: [firstAnswer = "", ...otherAnswers] = answerLines;
@@ -41,39 +35,17 @@
   {:else}{text ?? ""}{/if}
 {/snippet}
 
-{#snippet bracketedImages()}
-  {#if files.length}
-    <div class="my-4 flex w-fit max-w-full items-center gap-2 sm:gap-3">
-      <span class="shrink-0 text-3xl font-medium text-muted-foreground" aria-hidden="true">[</span>
-      <div class="grid min-w-0 gap-2">
-        {#each files as file}
-          <img class="max-h-[32rem] max-w-full rounded-md object-contain" src={file.url} alt="დასარიგებელი მასალა" loading="lazy" />
-        {/each}
-      </div>
-      <span class="shrink-0 text-3xl font-medium text-muted-foreground" aria-hidden="true">]</span>
-    </div>
-  {/if}
-{/snippet}
-
 <article class="panel grid gap-4 p-5 sm:p-7">
   <div class="reading-text">
     <h2 class="mb-3 text-sm font-bold text-[var(--link)]">კითხვა {question.question_number}</h2>
-    {#each beforeImage.split("\\n") as line, index}
-      {#if line.trim()}
-        <p class:mt-2={index > 0}>{@render highlight(line)}</p>
-      {/if}
-      {#if !imageMarker && index === 0}
-        {@render bracketedImages()}
+    {#each question.body?.split("\\n") ?? [] as line, index}
+      <p class:mt-2={index > 0}>{@render highlight(line)}</p>
+      {#if index === 0}
+        {#each question.files ?? [] as file}
+          <img class="mt-4 max-h-[32rem] max-w-full rounded-md object-contain" src={file.url} alt="დასარიგებელი მასალა" loading="lazy" />
+        {/each}
       {/if}
     {/each}
-    {#if imageMarker}
-      {@render bracketedImages()}
-      {#each afterImage.split("\\n") as line}
-        {#if line.trim()}
-          <p class="mt-2">{@render highlight(line)}</p>
-        {/if}
-      {/each}
-    {/if}
   </div>
 
   <button

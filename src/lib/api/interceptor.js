@@ -32,10 +32,6 @@ export const fetchWithInterceptor = async (url, options = {}) => {
   try {
     const response = await fetchRequest(url, fetchOptions);
 
-    if (response.status === 401 && !isPublic) {
-      authStore.logout();
-    }
-
     if (!response?.ok) {
       const isJSON = response.headers
         .get("content-type")
@@ -43,6 +39,15 @@ export const fetchWithInterceptor = async (url, options = {}) => {
 
       const errorData = isJSON ? await response?.json() : response;
 
+      if (response.status === 401 && typeof window !== "undefined") {
+        if (errorData?.sign_in_required) {
+          authStore.clearSession();
+          window.location.assign("/login?siteAccess=1");
+        } else if (!isPublic) {
+          authStore.clearSession();
+          window.location.assign("/login");
+        }
+      }
       return Promise.reject(errorData);
     }
 

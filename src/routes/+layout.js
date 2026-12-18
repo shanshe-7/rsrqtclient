@@ -18,7 +18,7 @@ export const load = ({ url }) => {
       url.pathname.startsWith(route)
     );
 
-    if (isAuthRoute && isAuthenticated) {
+    if (isAuthRoute && isAuthenticated && url.searchParams.get("siteAccess") !== "1") {
       throw redirect(307, "/");
     }
 

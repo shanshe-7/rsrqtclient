@@ -13,7 +13,7 @@
   import { authStore } from "#lib/auth/index.js";
   import "@fontsource-variable/noto-sans-georgian";
   import "../app.css";
-  import Toast from "#lib/components/toast/Toast.svelte";
+  import Toast, { addToast } from "#lib/components/toast/Toast.svelte";
 
   const { children } = $props();
   const currentPath = $derived(page.url.pathname);
@@ -128,7 +128,10 @@
         <a href="/admin" class="site-button !px-3 hover:bg-muted sm:!px-4" aria-current={currentPath === "/admin" ? "page" : undefined}>ადმინისტრირება</a>
       {/if}
       {#if $authStore.isAuthenticated}
-        <button onclick={() => { authStore.logout(); menuOpen = false; }} class="site-button border !px-3 hover:bg-muted sm:!px-4">გამოსვლა</button>
+        <button onclick={async () => {
+          menuOpen = false;
+          if (!(await authStore.logout())) addToast("გამოსვლა ვერ მოხერხდა. სცადეთ ხელახლა.", "error");
+        }} class="site-button border !px-3 hover:bg-muted sm:!px-4">გამოსვლა</button>
       {:else}
         <a href="/login" class="site-button border !px-3 hover:bg-muted sm:!px-4" aria-current={currentPath === "/login" ? "page" : undefined}>
           <LogIn size={16} aria-hidden="true" class="hidden sm:block" /> შესვლა

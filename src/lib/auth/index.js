@@ -1,7 +1,6 @@
 // src/lib/auth.js
 import { browser } from "$app/env";
 import { PUBLIC_BASE_URL } from "$app/env/public";
-import { goto } from "$app/navigation";
 import { writable, get } from "svelte/store";
 
 /** @typedef {{id: number, name?: string, email?: string, role?: "visitor" | "superadmin"}} AuthUser */
@@ -22,6 +21,12 @@ const createAuthStore = () => {
         isAuthenticated: true,
       });
     }
+  }
+
+  function clearSession() {
+    set({ user: null, isAuthenticated: false });
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
   }
 
   return {
@@ -51,14 +56,18 @@ const createAuthStore = () => {
       }
       return role;
     },
-    logout: () => {
-      set({
-        user: null,
-        isAuthenticated: false,
-      });
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
-      goto("/");
+    clearSession,
+    logout: async () => {
+      try {
+        const response = await fetch(PUBLIC_BASE_URL + "/public/logout", { method: "POST" });
+        if (!response.ok) throw new Error("Could not end the site session");
+      } catch {
+        // The session cookie is HttpOnly. Keep the user signed in if revocation fails.
+        return false;
+      }
+      clearSession();
+      window.location.assign("/");
+      return true;
     },
   };
 };

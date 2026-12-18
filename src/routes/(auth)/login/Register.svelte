@@ -20,6 +20,7 @@
   });
 
   export let data = {};
+  export let onRegistered = () => {};
 
   const form = superForm(data);
 
@@ -48,6 +49,11 @@
           PUBLIC_BASE_URL + "/public/register",
           validationResult.data
         );
+        if (data.approval_required) {
+          addToast("რეგისტრაცია დასრულდა. საიტზე წვდომისთვის დაელოდეთ ადმინისტრატორის თანხმობას.");
+          onRegistered();
+          return;
+        }
         localStorage.setItem("token", data.token);
         authStore.login({ user: data.user, token: data.token });
         addToast("რეგისტრაცია წარმატებით დასრულდა.");

@@ -10,6 +10,8 @@
   const defaultIP = "185.115.7.36";
   let settings = $state<Settings | null>(null);
   let address = $state("");
+  let email = $state("");
+  let approvedEmails = $state<string[]>([]);
   let saving = $state(false);
   let error = $state("");
   let notice = $state("");
@@ -23,6 +25,7 @@
   onMount(async () => {
     try {
       settings = await api.get(endpoint);
+      if (settings?.sign_in_required) approvedEmails = await api.get(endpoint + "/accounts");
     } catch (problem) {
       fail(problem);
     }
@@ -40,6 +43,26 @@
     } catch (problem) {
       fail(problem);
       return false;
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function approve(event: SubmitEvent) {
+    event.preventDefault();
+    if (saving || !email.trim()) return;
+    saving = true;
+    error = "";
+    notice = "";
+    try {
+      const account = await api.post(endpoint + "/accounts", { email: email.trim() });
+      if (!approvedEmails.includes(account.email)) {
+        approvedEmails = [...approvedEmails, account.email].sort();
+      }
+      email = "";
+      notice = "ანგარიშს საიტზე წვდომა მიენიჭა.";
+    } catch (problem) {
+      fail(problem);
     } finally {
       saving = false;
     }
@@ -72,7 +95,18 @@
       {access.restricted ? "საიტის გახსნა ყველასთვის" : access.sign_in_required ? "შესვლის მოთხოვნის ჩართვა" : "IP შეზღუდვის ჩართვა"}
     </Button>
     {#if access.sign_in_required}
-      <p class="text-sm">დაშვებული ანგარიშია <strong class="break-all">shanshe1993@gmail.com</strong>.</p>
+      <form class="flex flex-wrap items-end gap-2" onsubmit={approve}>
+        <label class="min-w-0 flex-1 basis-48 text-sm font-medium">
+          რეგისტრირებული ელფოსტა
+          <input class="mt-1 min-h-11 w-full rounded-md border border-input bg-background px-3" type="email" required maxlength="254" autocomplete="off" bind:value={email} disabled={saving} />
+        </label>
+        <Button type="submit" disabled={saving}>წვდომის მინიჭება</Button>
+      </form>
+      <ul class="divide-y divide-border" aria-label="დაშვებული ანგარიშები">
+        {#each approvedEmails as approved (approved)}
+          <li class="break-all py-2 text-sm">{approved}</li>
+        {/each}
+      </ul>
     {:else}
       {#if access.current_ip}
         <p class="text-sm">თქვენი მიმდინარე IP: <span class="font-mono">{access.current_ip}</span></p>
